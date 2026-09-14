@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { PlayingCard } from "@/components/paigow/PlayingCard";
 import {
@@ -39,8 +39,13 @@ type Mode = "training" | "game";
 function Index() {
   const [mode, setMode] = useState<Mode>("training");
   const [round, setRound] = useState(1);
-  const [table, setTable] = useState(() => dealTable());
-  const hand = table.player;
+  const [table, setTable] = useState<{ player: Card[]; dealer: Card[] } | null>(null);
+
+  useEffect(() => {
+    setTable((t) => t ?? dealTable());
+  }, []);
+
+  const hand = useMemo(() => table?.player ?? [], [table]);
   const [high, setHigh] = useState<Card[]>([]);
   const [low, setLow] = useState<Card[]>([]);
   const [target, setTarget] = useState<Zone>("high");
