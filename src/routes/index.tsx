@@ -124,7 +124,25 @@ function Index() {
               <p className="text-xs text-paper/50 tracking-wide">Face-Up Pai Gow Trainer</p>
             </div>
           </div>
-          <span className="hidden sm:inline text-sm text-paper/60">Hand-splitting practice · No real betting</span>
+          <div className="flex items-center gap-3">
+            <span className="hidden lg:inline text-sm text-paper/60">
+              Hand-splitting practice · No real betting
+            </span>
+            <div className="flex rounded-full bg-felt-deep/60 p-1 ring-1 ring-white/10">
+              {(["training", "game"] as Mode[]).map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  onClick={() => switchMode(m)}
+                  className={`rounded-full px-4 py-1.5 text-xs font-semibold transition-colors ${
+                    mode === m ? "bg-gold text-ink" : "text-paper/60 hover:text-paper"
+                  }`}
+                >
+                  {m === "training" ? "Training" : "Game"}
+                </button>
+              ))}
+            </div>
+          </div>
         </div>
       </header>
 
@@ -132,7 +150,7 @@ function Index() {
         <section className="py-10 sm:py-14">
           <div className="max-w-2xl">
             <p className="text-sm font-medium uppercase tracking-[0.22em] text-gold">
-              House Way Trainer
+              {mode === "training" ? "Training Mode" : "Game Mode · Face Up"}
             </p>
             <h1 className="mt-3 text-5xl sm:text-6xl font-semibold leading-none text-balance">
               Seven cards in.
