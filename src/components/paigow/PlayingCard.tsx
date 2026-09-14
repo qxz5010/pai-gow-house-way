@@ -2,7 +2,7 @@ import { RANK_LABEL, SUIT_SYMBOL, isRed, type Card } from "@/lib/paigow/engine";
 
 interface Props {
   card: Card;
-  onClick?: () => void;
+  onClick?: (() => void) | undefined;
   delayMs?: number;
   size?: "md" | "sm";
   highlighted?: boolean;

@@ -33,7 +33,6 @@ export const Route = createFileRoute("/")({
   component: Index,
 });
 
-type Zone = "high" | "low";
 type Mode = "training" | "game";
 
 function Index() {
@@ -46,24 +45,23 @@ function Index() {
   }, []);
 
   const hand = useMemo(() => table?.player ?? [], [table]);
-  const [high, setHigh] = useState<Card[]>([]);
   const [low, setLow] = useState<Card[]>([]);
-  const [target, setTarget] = useState<Zone>("high");
   const [showHouse, setShowHouse] = useState(false);
   const [showdown, setShowdown] = useState(false);
   const [score, setScore] = useState({ win: 0, lose: 0, push: 0 });
 
-  const placedIds = useMemo(
-    () => new Set([...high, ...low].map((c) => c.id)),
-    [high, low],
+  const lowIds = useMemo(() => new Set(low.map((c) => c.id)), [low]);
+  const tray = hand.filter((c) => !lowIds.has(c.id));
+  const high = useMemo(
+    () => (low.length === 2 ? hand.filter((c) => !lowIds.has(c.id)) : []),
+    [hand, lowIds, low.length],
   );
-  const tray = hand.filter((c) => !placedIds.has(c.id));
   const house = useMemo(() => (hand.length === 7 ? houseWay(hand) : null), [hand]);
   const dealerSplit = useMemo(
     () => (table ? houseWay(table.dealer) : null),
     [table],
   );
-  const complete = high.length === 5 && low.length === 2;
+  const complete = low.length === 2 && high.length === 5;
   const result = complete && house ? compareToHouseWay(high, low, house) : null;
   const settlement =
     complete && showdown && dealerSplit
@@ -79,24 +77,17 @@ function Index() {
 
   function place(card: Card) {
     if (showdown) return;
-    const wantsHigh = target === "high" ? high.length < 5 : low.length >= 2;
-    if (wantsHigh && high.length < 5) {
-      setHigh((prev) => [...prev, card].sort((a, b) => effRank(b) - effRank(a)));
-    } else if (low.length < 2) {
+    if (low.length < 2) {
       setLow((prev) => [...prev, card].sort((a, b) => effRank(b) - effRank(a)));
-    } else if (high.length < 5) {
-      setHigh((prev) => [...prev, card].sort((a, b) => effRank(b) - effRank(a)));
     }
   }
 
-  function remove(card: Card, zone: Zone) {
+  function remove(card: Card) {
     if (showdown) return;
-    const setter = zone === "high" ? setHigh : setLow;
-    setter((prev) => prev.filter((c) => c.id !== card.id));
+    setLow((prev) => prev.filter((c) => c.id !== card.id));
   }
 
   function reset() {
-    setHigh([]);
     setLow([]);
     setShowHouse(false);
     setShowdown(false);
@@ -116,7 +107,6 @@ function Index() {
 
   function useHouseWay() {
     if (showdown || !house) return;
-    setHigh(house.high);
     setLow(house.low);
     setShowHouse(true);
   }
@@ -250,7 +240,7 @@ function Index() {
 
             <div className="flex gap-2 sm:gap-3 justify-center flex-wrap min-h-28 sm:min-h-32">
               {tray.length === 0 ? (
-                <span className="self-center text-sm text-paper/40">All seven cards placed</span>
+                 <span className="self-center text-sm text-paper/40">Low Hand picked — your High Hand is set</span>
               ) : (
                 tray.map((card, i) => (
                   <PlayingCard
@@ -264,22 +254,10 @@ function Index() {
             </div>
 
             <div className="mt-6 flex items-center gap-2">
-              <span className="text-xs text-paper/50">Place into</span>
-              <div className="flex rounded-full bg-felt-deep/60 p-1 ring-1 ring-white/10">
-                {(["high", "low"] as Zone[]).map((zone) => (
-                  <button
-                    key={zone}
-                    type="button"
-                    onClick={() => setTarget(zone)}
-                    className={`rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
-                      target === zone ? "bg-ribbon text-paper" : "text-paper/60 hover:text-paper"
-                    }`}
-                  >
-                    {zone === "high" ? "High Hand" : "Low Hand"}
-                  </button>
-                ))}
-              </div>
-              <span className="text-xs text-paper/40">Click a placed card to return it to the tray</span>
+              <span className="text-xs text-paper/50">
+                Pick two cards for your Low Hand — the other five form your High Hand automatically.
+              </span>
+              <span className="text-xs text-paper/40">Click a card in the Low Hand to take it back</span>
             </div>
 
             <div className="mt-6 grid grid-cols-1 md:grid-cols-2 gap-5">
@@ -287,19 +265,18 @@ function Index() {
                 badge="5"
                 badgeClass="bg-ribbon"
                 title="High Hand · Five Cards"
-                empty="Place five cards"
+                empty="Filled automatically once you pick your Low Hand"
                 cards={high}
                 valueName={high.length === 5 ? evaluate5(high).name : undefined}
-                onCardClick={(card) => remove(card, "high")}
               />
               <HandZone
                 badge="2"
                 badgeClass="bg-ink ring-1 ring-white/15"
                 title="Low Hand · Two Cards"
-                empty="Place two cards"
+                empty="Pick two cards"
                 cards={low}
                 valueName={low.length === 2 ? evaluate2(low).name : undefined}
-                onCardClick={(card) => remove(card, "low")}
+                onCardClick={(card) => remove(card)}
               />
             </div>
 
@@ -467,7 +444,7 @@ interface ZoneProps {
   empty: string;
   cards: Card[];
   valueName?: string | undefined;
-  onCardClick: (card: Card) => void;
+  onCardClick?: ((card: Card) => void) | undefined;
 }
 
 function HandZone({ badge, badgeClass, title, empty, cards, valueName, onCardClick }: ZoneProps) {
@@ -488,7 +465,11 @@ function HandZone({ badge, badgeClass, title, empty, cards, valueName, onCardCli
         ) : (
           <div className="flex flex-wrap gap-2 justify-center">
             {cards.map((card) => (
-              <PlayingCard key={card.id} card={card} onClick={() => onCardClick(card)} />
+              <PlayingCard
+                key={card.id}
+                card={card}
+                onClick={onCardClick ? () => onCardClick(card) : undefined}
+              />
             ))}
           </div>
         )}
