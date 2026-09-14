@@ -5,12 +5,14 @@ import { PlayingCard } from "@/components/paigow/PlayingCard";
 import {
   HOUSE_WAY_RULES,
   compareToHouseWay,
-  dealSeven,
+  dealTable,
   effRank,
   evaluate2,
   evaluate5,
   houseWay,
+  settle,
   type Card,
+  type Outcome,
 } from "@/lib/paigow/engine";
 
 const TITLE = "Face Up Pai Gow Poker — House Way Trainer";
@@ -35,11 +37,14 @@ type Zone = "high" | "low";
 
 function Index() {
   const [round, setRound] = useState(1);
-  const [hand, setHand] = useState<Card[]>(() => dealSeven());
+  const [table, setTable] = useState(() => dealTable());
+  const hand = table.player;
   const [high, setHigh] = useState<Card[]>([]);
   const [low, setLow] = useState<Card[]>([]);
   const [target, setTarget] = useState<Zone>("high");
   const [showHouse, setShowHouse] = useState(false);
+  const [showdown, setShowdown] = useState(false);
+  const [score, setScore] = useState({ win: 0, lose: 0, push: 0 });
 
   const placedIds = useMemo(
     () => new Set([...high, ...low].map((c) => c.id)),
@@ -47,10 +52,21 @@ function Index() {
   );
   const tray = hand.filter((c) => !placedIds.has(c.id));
   const house = useMemo(() => houseWay(hand), [hand]);
+  const dealerSplit = useMemo(() => houseWay(table.dealer), [table.dealer]);
   const complete = high.length === 5 && low.length === 2;
   const result = complete ? compareToHouseWay(high, low, house) : null;
+  const settlement =
+    complete && showdown ? settle(high, low, dealerSplit.high, dealerSplit.low) : null;
+
+  function revealShowdown() {
+    if (!complete || showdown) return;
+    const s = settle(high, low, dealerSplit.high, dealerSplit.low);
+    setShowdown(true);
+    setScore((prev) => ({ ...prev, [s.outcome]: prev[s.outcome] + 1 }));
+  }
 
   function place(card: Card) {
+    if (showdown) return;
     const wantsHigh = target === "high" ? high.length < 5 : low.length >= 2;
     if (wantsHigh && high.length < 5) {
       setHigh((prev) => [...prev, card].sort((a, b) => effRank(b) - effRank(a)));
@@ -62,23 +78,26 @@ function Index() {
   }
 
   function remove(card: Card, zone: Zone) {
+    if (showdown) return;
     const setter = zone === "high" ? setHigh : setLow;
     setter((prev) => prev.filter((c) => c.id !== card.id));
   }
 
-  function reset(newHand?: Card[]) {
+  function reset() {
     setHigh([]);
     setLow([]);
     setShowHouse(false);
-    if (newHand) setHand(newHand);
+    setShowdown(false);
   }
 
   function deal() {
-    reset(dealSeven());
+    reset();
+    setTable(dealTable());
     setRound((r) => r + 1);
   }
 
   function useHouseWay() {
+    if (showdown) return;
     setHigh(house.high);
     setLow(house.low);
     setShowHouse(true);
@@ -113,8 +132,8 @@ function Index() {
               Two winning hands out.
             </h1>
             <p className="mt-4 text-base text-paper/70 text-pretty max-w-[56ch]">
-              Click the seven cards to place them into the two hands below, then hit “Show House
-              Way” to see the official split and the rule behind it.
+              The dealer’s seven cards are face up. Set your own two hands, then compare with the
+              dealer to see whether you win, lose, or push — plus the House Way behind every split.
             </p>
           </div>
         </section>
@@ -122,13 +141,63 @@ function Index() {
         <section className="relative rounded-[28px] felt-sheen ring-1 ring-white/10 shadow-[0_40px_80px_-30px_rgba(0,0,0,0.8)] overflow-hidden">
           <div className="absolute inset-3 rounded-[20px] border border-white/10 pointer-events-none" />
           <div className="relative px-5 sm:px-8 py-8 sm:py-10">
-            <div className="flex items-center gap-3 mb-6">
+            <div className="flex items-center gap-3 mb-5">
               <span className="text-xs font-medium uppercase tracking-[0.18em] text-paper/60">
-                Deal Tray
+                Dealer · Face Up
+              </span>
+              <div className="h-px flex-1 bg-white/10" />
+              <span className="text-xs text-paper/50">
+                W {score.win} · L {score.lose} · P {score.push}
+              </span>
+            </div>
+
+            <div className="rounded-2xl bg-felt-deep/40 ring-1 ring-white/10 p-4">
+              {showdown ? (
+                <div className="grid gap-4 sm:grid-cols-[1.6fr_1fr]">
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-[0.16em] text-paper/50">
+                      Dealer High · {evaluate5(dealerSplit.high).name}
+                    </p>
+                    <div className="mt-2 flex gap-2 flex-wrap">
+                      {dealerSplit.high.map((card) => (
+                        <PlayingCard key={card.id} card={card} size="sm" />
+                      ))}
+                    </div>
+                  </div>
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-[0.16em] text-paper/50">
+                      Dealer Low · {evaluate2(dealerSplit.low).name}
+                    </p>
+                    <div className="mt-2 flex gap-2 flex-wrap">
+                      {dealerSplit.low.map((card) => (
+                        <PlayingCard key={card.id} card={card} size="sm" />
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <>
+                  <div className="flex gap-2 justify-center flex-wrap">
+                    {table.dealer.map((card, i) => (
+                      <PlayingCard key={card.id} card={card} size="sm" delayMs={40 + i * 50} />
+                    ))}
+                  </div>
+                  <p className="mt-3 text-center text-xs text-paper/45">
+                    The dealer’s seven cards are face up. The dealer always splits by the House Way —
+                    revealed at showdown.
+                  </p>
+                </>
+              )}
+            </div>
+
+            <div className="flex items-center gap-3 mt-8 mb-6">
+              <span className="text-xs font-medium uppercase tracking-[0.18em] text-paper/60">
+                Your Deal Tray
               </span>
               <div className="h-px flex-1 bg-white/10" />
               <span className="text-sm font-semibold text-gold">Round {round}</span>
             </div>
+
 
             <div className="flex gap-2 sm:gap-3 justify-center flex-wrap min-h-28 sm:min-h-32">
               {tray.length === 0 ? (
@@ -188,6 +257,14 @@ function Index() {
             <div className="mt-6 flex flex-wrap items-center gap-3">
               <button
                 type="button"
+                onClick={revealShowdown}
+                disabled={!complete || showdown}
+                className="rounded-full bg-gold hover:brightness-110 disabled:opacity-40 disabled:hover:brightness-100 transition-all py-3 px-6 text-base font-semibold text-ink ring-1 ring-white/10"
+              >
+                {showdown ? "Hand Settled" : "Compare With Dealer"}
+              </button>
+              <button
+                type="button"
                 onClick={() => setShowHouse(true)}
                 className="rounded-full bg-ribbon hover:bg-ribbon-deep transition-colors py-3 px-6 text-base font-semibold text-paper ring-1 ring-ribbon/40"
               >
@@ -216,7 +293,34 @@ function Index() {
               </button>
             </div>
 
-            {result && !result.legal && (
+            {settlement && (
+              <div
+                className={`mt-6 rounded-2xl p-5 ring-1 ${
+                  settlement.outcome === "win"
+                    ? "bg-gold/15 ring-gold/40"
+                    : settlement.outcome === "lose"
+                      ? "bg-ribbon/20 ring-ribbon/40"
+                      : "bg-white/5 ring-white/15"
+                }`}
+              >
+                <p
+                  className={`text-2xl font-semibold ${
+                    settlement.outcome === "win" ? "text-gold" : "text-paper"
+                  }`}
+                >
+                  {settlement.summary}
+                </p>
+                <p className="mt-2 text-sm text-paper/70 text-pretty max-w-[70ch]">
+                  {settlement.detail}
+                </p>
+                <div className="mt-3 flex gap-4 text-xs font-semibold uppercase tracking-[0.14em]">
+                  <SideTag label="High" outcome={settlement.highResult} />
+                  <SideTag label="Low" outcome={settlement.lowResult} />
+                </div>
+              </div>
+            )}
+
+            {result && !result.legal && !showdown && (
               <p className="mt-4 text-sm font-semibold text-gold">
                 That split fouls: the high hand must outrank the low hand — otherwise the hand is an automatic loss.
               </p>
@@ -339,5 +443,15 @@ function HandZone({ badge, badgeClass, title, empty, cards, valueName, onCardCli
         )}
       </div>
     </div>
+  );
+}
+
+function SideTag({ label, outcome }: { label: string; outcome: Outcome }) {
+  const tone =
+    outcome === "win" ? "text-gold" : outcome === "lose" ? "text-paper/60" : "text-paper/70";
+  return (
+    <span className={tone}>
+      {label}: {outcome === "win" ? "Won" : outcome === "lose" ? "Lost" : "Push"}
+    </span>
   );
 }
