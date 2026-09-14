@@ -309,7 +309,7 @@ interface ZoneProps {
   title: string;
   empty: string;
   cards: Card[];
-  valueName?: string;
+  valueName?: string | undefined;
   onCardClick: (card: Card) => void;
 }
 
