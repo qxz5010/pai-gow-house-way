@@ -257,6 +257,14 @@ function Index() {
             <div className="mt-6 flex flex-wrap items-center gap-3">
               <button
                 type="button"
+                onClick={revealShowdown}
+                disabled={!complete || showdown}
+                className="rounded-full bg-gold hover:brightness-110 disabled:opacity-40 disabled:hover:brightness-100 transition-all py-3 px-6 text-base font-semibold text-ink ring-1 ring-white/10"
+              >
+                {showdown ? "Hand Settled" : "Compare With Dealer"}
+              </button>
+              <button
+                type="button"
                 onClick={() => setShowHouse(true)}
                 className="rounded-full bg-ribbon hover:bg-ribbon-deep transition-colors py-3 px-6 text-base font-semibold text-paper ring-1 ring-ribbon/40"
               >
