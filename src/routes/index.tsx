@@ -98,6 +98,12 @@ function Index() {
     setRound((r) => r + 1);
   }
 
+  function switchMode(next: Mode) {
+    if (next === mode) return;
+    setMode(next);
+    deal();
+  }
+
   function useHouseWay() {
     if (showdown) return;
     setHigh(house.high);
