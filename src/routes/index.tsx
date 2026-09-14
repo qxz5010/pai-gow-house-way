@@ -78,23 +78,26 @@ function Index() {
   }
 
   function remove(card: Card, zone: Zone) {
+    if (showdown) return;
     const setter = zone === "high" ? setHigh : setLow;
     setter((prev) => prev.filter((c) => c.id !== card.id));
   }
 
-  function reset(newHand?: Card[]) {
+  function reset() {
     setHigh([]);
     setLow([]);
     setShowHouse(false);
-    if (newHand) setHand(newHand);
+    setShowdown(false);
   }
 
   function deal() {
-    reset(dealSeven());
+    reset();
+    setTable(dealTable());
     setRound((r) => r + 1);
   }
 
   function useHouseWay() {
+    if (showdown) return;
     setHigh(house.high);
     setLow(house.low);
     setShowHouse(true);
