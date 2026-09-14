@@ -43,7 +43,7 @@ export function isRed(card: Card) {
 }
 
 export function cardLabel(card: Card) {
-  if (card.suit === "j") return "鬼牌";
+  if (card.suit === "j") return "Joker";
   return `${rankLabel(card.rank)}${SUIT_SYMBOL[card.suit]}`;
 }
 
@@ -81,20 +81,20 @@ export interface HandValue {
 }
 
 const FIVE_CAT_NAME: Record<number, string> = {
-  9: "五条 A",
-  8: "同花顺",
-  7: "四条",
-  6: "葫芦",
-  5: "同花",
-  4: "顺子",
-  3: "三条",
-  2: "两对",
-  1: "一对",
-  0: "散牌",
+  9: "Five Aces",
+  8: "Straight Flush",
+  7: "Four of a Kind",
+  6: "Full House",
+  5: "Flush",
+  4: "Straight",
+  3: "Three of a Kind",
+  2: "Two Pair",
+  1: "One Pair",
+  0: "High Card",
 };
 
 function catName(cat: number) {
-  return FIVE_CAT_NAME[cat] ?? "牌型";
+  return FIVE_CAT_NAME[cat] ?? "Hand";
 }
 
 function compareValue(a: HandValue, b: HandValue) {
@@ -166,11 +166,12 @@ export function evaluate2(cards: Card[]): HandValue {
   const ranks = cards.map(effRank).sort((a, b) => b - a);
   const first = ranks[0] ?? 0;
   const second = ranks[1] ?? 0;
-  if (first === second) return { cat: 1, tie: ranks, name: `一对 ${rankLabel(first)}` };
+  if (first === second)
+    return { cat: 1, tie: ranks, name: `Pair of ${rankLabel(first)}s` };
   return {
     cat: 0,
     tie: ranks,
-    name: `${rankLabel(first)} / ${rankLabel(second)} 散牌`,
+    name: `${rankLabel(first)} / ${rankLabel(second)} High`,
   };
 }
 
@@ -291,8 +292,9 @@ function finish(high: Card[], low: Card[], rule: string, detail: string, all: Ca
   return {
     high: [...fb.high].sort(byRankDesc),
     low: [...fb.low].sort(byRankDesc),
-    rule: "取合法最优拆分",
-    detail: "此牌无对应固定路数，按「小牌区尽量大、且大牌区必须不小于小牌区」取最优拆分。",
+    rule: "Best legal split",
+    detail:
+      "No fixed house rule covers this hand, so the split maximizes the low hand while keeping the high hand at least as strong.",
   };
 }
 
@@ -311,8 +313,8 @@ export function houseWay(cards: Card[]): Split {
     return finish(
       [...aces.slice(0, 3), ...rest.slice(0, 2)],
       aces.slice(3, 5),
-      "五条 A：拆开打",
-      "三张 A 留在大牌区，两张 A 进小牌区——两道都极强，胜过把五条全押在大牌区。",
+      "Five Aces: split them",
+      "Three aces stay in the high hand and two go low — both hands stay monster-strong, better than parking all five in back.",
       cards,
     );
   }
@@ -329,18 +331,18 @@ export function houseWay(cards: Card[]): Split {
       return finish(
         [...quad, ...rest.slice(0, 1)],
         frontKeep,
-        `四条 ${rankLabel(rank)}：整组留大牌区`,
+        `Four ${rankLabel(rank)}s: keep together`,
         rank <= 6
-          ? "小四条（2–6）本身容易被压，整组留在大牌区，小牌区用剩余最高两张。"
-          : "剩余牌足够撑起小牌区（成对或带 A），四条不必拆。",
+          ? "Small quads (2–6) are easily beaten, so keep them together in the high hand and use the two highest remaining cards up front."
+          : "The remaining cards can carry the low hand (a pair or an ace), so the quads stay intact.",
         cards,
       );
     }
     return finish(
       [...quad.slice(0, 2), ...rest.slice(0, 3)],
       quad.slice(2, 4),
-      `四条 ${rankLabel(rank)}：拆成两对`,
-      "剩余牌撑不起小牌区时，把四条拆开：两张进小牌区做对子，另两张留大牌区。",
+      `Four ${rankLabel(rank)}s: split into two pairs`,
+      "When the leftovers can't carry the low hand, split the quads: two cards go low as a pair, two stay in the high hand.",
       cards,
     );
   }
@@ -353,8 +355,8 @@ export function houseWay(cards: Card[]): Split {
     return finish(
       [...lo, ...hi.slice(2, 3), ...rest.slice(0, 1)],
       hi.slice(0, 2),
-      "两组三条：大三条拆一对上小牌区",
-      "较大三条拆出一对放小牌区，较小三条留在大牌区，两道同时保持强度。",
+      "Two sets of trips: split the higher set",
+      "Break a pair off the higher trips for the low hand and keep the lower trips in the high hand, so both hands stay strong.",
       cards,
     );
   }
@@ -367,8 +369,8 @@ export function houseWay(cards: Card[]): Split {
     return finish(
       [...trip, ...rest.slice(0, 2)],
       pair,
-      "葫芦：一定拆开",
-      "三条留大牌区，对子进小牌区。若有两个对子，用较大的对子进小牌区。",
+      "Full House: always split",
+      "Trips stay in the high hand and the pair goes low. With two pairs, use the higher pair up front.",
       cards,
     );
   }
@@ -381,8 +383,8 @@ export function houseWay(cards: Card[]): Split {
       return finish(
         made.high,
         made.low,
-        `${h.name}：留在大牌区`,
-        "在保住大牌区顺子／同花的前提下，把可用的最大两张牌放进小牌区。",
+        `${h.name}: keep in the high hand`,
+        "Keep the straight or flush in the high hand and put the two highest available cards in the low hand.",
         cards,
       );
     }
@@ -397,16 +399,16 @@ export function houseWay(cards: Card[]): Split {
       return finish(
         [...trip.slice(0, 2), ...rest.slice(0, 3)],
         [trip[2]!, rest[0]!],
-        "三条 A：拆开打",
-        "留一对 A 在大牌区，另一张 A 带最大散牌进小牌区——唯一需要拆开的三条。",
+        "Trip Aces: split them",
+        "Keep a pair of aces in the high hand; the third ace plus the highest kicker go low — the only trips that get split.",
         cards,
       );
     }
     return finish(
       [...trip, ...rest.slice(2, 4)],
       rest.slice(0, 2),
-      `三条 ${rankLabel(rank)}：整组留大牌区`,
-      "三条不拆，小牌区用剩余最高的两张牌。",
+      `Trip ${rankLabel(rank)}s: keep together`,
+      "Trips stay intact; the low hand takes the two highest remaining cards.",
       cards,
     );
   }
@@ -418,8 +420,8 @@ export function houseWay(cards: Card[]): Split {
     return finish(
       rest,
       front,
-      "三个对子：最大的对子上小牌区",
-      "最大对子放小牌区，剩下两对留在大牌区。",
+      "Three pairs: highest pair goes low",
+      "The highest pair plays in the low hand; the other two pairs stay in the high hand.",
       cards,
     );
   }
@@ -441,16 +443,16 @@ export function houseWay(cards: Card[]): Split {
       return finish(
         [...hiPair, ...loPair, kicker],
         rest.slice(1, 3),
-        "两对：不拆，靠高张撑小牌区",
-        `两对点数合计 ${sum}，且手上有 ${cardLabel(kicker)} 这样的高张，两对留在大牌区更划算。`,
+        "Two pair: keep together with a big kicker",
+        `The pairs total ${sum}, and with a kicker like ${cardLabel(kicker)} the two pair are worth more kept together in the high hand.`,
         cards,
       );
     }
     return finish(
       [...hiPair, ...rest.slice(0, 3)],
       loPair,
-      "两对：拆开，大对留大牌区",
-      "较大的对子留在大牌区，较小的对子进小牌区，两道都不落空。",
+      "Two pair: split, big pair stays high",
+      "The higher pair stays in the high hand and the lower pair goes low, so neither hand is wasted.",
       cards,
     );
   }
@@ -463,8 +465,8 @@ export function houseWay(cards: Card[]): Split {
     return finish(
       [...pair, ...rest.slice(2, 5)],
       rest.slice(0, 2),
-      `一对 ${rankLabel(pairRank)}：对子留大牌区`,
-      "对子留在大牌区，小牌区放剩余最高的两张牌。",
+      `Pair of ${rankLabel(pairRank)}s: pair stays high`,
+      "The pair stays in the high hand; the low hand takes the two highest remaining cards.",
       cards,
     );
   }
@@ -473,8 +475,8 @@ export function houseWay(cards: Card[]): Split {
   return finish(
     [s[0]!, ...s.slice(3, 7)],
     [s[1]!, s[2]!],
-    "散牌：最高张留大牌区",
-    "最大的一张留在大牌区，第二、第三大的两张进小牌区。",
+    "High Card: top card stays high",
+    "The highest card stays in the high hand; the second- and third-highest go low.",
     cards,
   );
 }
@@ -506,12 +508,39 @@ export interface RuleEntry {
 }
 
 export const HOUSE_WAY_RULES: RuleEntry[] = [
-  { type: "散牌", action: "最高张留大牌区，第二、第三大的两张进小牌区。" },
-  { type: "一对", action: "对子留大牌区，小牌区放剩余最高两张。" },
-  { type: "两对", action: "一般拆开，大对留大牌区；点数很小且手上有 K／A 时才不拆。" },
-  { type: "三个对子", action: "最大的对子放小牌区，其余两对留在大牌区。" },
-  { type: "三条", action: "整组留大牌区；只有三条 A 要拆，留一对 A，另一张 A 上小牌区。" },
-  { type: "顺子／同花／同花顺", action: "牌型留在大牌区，小牌区放可用的最大两张。" },
-  { type: "葫芦", action: "一定拆开：三条留大牌区，对子进小牌区。" },
-  { type: "四条", action: "2–6 不拆；点数更高时，剩余牌撑不起小牌区就拆成两对。" },
+  {
+    type: "High Card",
+    action: "Highest card stays in the high hand; second- and third-highest go low.",
+  },
+  {
+    type: "One Pair",
+    action: "Pair stays in the high hand; the low hand takes the two highest remaining cards.",
+  },
+  {
+    type: "Two Pair",
+    action:
+      "Usually split with the big pair staying high; keep both pairs together only when they're small and you hold a K or A kicker.",
+  },
+  {
+    type: "Three Pairs",
+    action: "The highest pair goes low; the other two pairs stay in the high hand.",
+  },
+  {
+    type: "Three of a Kind",
+    action:
+      "Keep together in the high hand — except trip aces: keep one pair of aces high, send the third ace low.",
+  },
+  {
+    type: "Straight / Flush / Straight Flush",
+    action: "The made hand stays in the high hand; the low hand takes the two best available cards.",
+  },
+  {
+    type: "Full House",
+    action: "Always split: trips stay in the high hand, the pair goes low.",
+  },
+  {
+    type: "Four of a Kind",
+    action:
+      "2–6 stay together; higher quads split into two pairs when the leftovers can't carry the low hand.",
+  },
 ];
