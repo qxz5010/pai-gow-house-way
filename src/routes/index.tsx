@@ -33,7 +33,6 @@ export const Route = createFileRoute("/")({
   component: Index,
 });
 
-type Zone = "high" | "low";
 type Mode = "training" | "game";
 
 function Index() {
@@ -445,7 +444,7 @@ interface ZoneProps {
   empty: string;
   cards: Card[];
   valueName?: string | undefined;
-  onCardClick: (card: Card) => void;
+  onCardClick?: ((card: Card) => void) | undefined;
 }
 
 function HandZone({ badge, badgeClass, title, empty, cards, valueName, onCardClick }: ZoneProps) {
