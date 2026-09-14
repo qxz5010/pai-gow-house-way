@@ -60,7 +60,7 @@ function Index() {
   const tray = hand.filter((c) => !placedIds.has(c.id));
   const house = useMemo(() => houseWay(hand), [hand]);
   const dealerSplit = useMemo(
-    () => houseWay(table?.dealer ?? []),
+    () => (table ? houseWay(table.dealer) : null),
     [table],
   );
   const complete = high.length === 5 && low.length === 2;
