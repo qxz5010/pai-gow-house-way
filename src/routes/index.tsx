@@ -34,8 +34,10 @@ export const Route = createFileRoute("/")({
 });
 
 type Zone = "high" | "low";
+type Mode = "training" | "game";
 
 function Index() {
+  const [mode, setMode] = useState<Mode>("training");
   const [round, setRound] = useState(1);
   const [table, setTable] = useState(() => dealTable());
   const hand = table.player;
