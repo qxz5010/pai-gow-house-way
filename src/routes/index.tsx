@@ -240,7 +240,7 @@ function Index() {
 
             <div className="flex gap-2 sm:gap-3 justify-center flex-wrap min-h-28 sm:min-h-32">
               {tray.length === 0 ? (
-                <span className="self-center text-sm text-paper/40">All seven cards placed</span>
+                 <span className="self-center text-sm text-paper/40">Low Hand picked — your High Hand is set</span>
               ) : (
                 tray.map((card, i) => (
                   <PlayingCard
@@ -465,7 +465,11 @@ function HandZone({ badge, badgeClass, title, empty, cards, valueName, onCardCli
         ) : (
           <div className="flex flex-wrap gap-2 justify-center">
             {cards.map((card) => (
-              <PlayingCard key={card.id} card={card} onClick={() => onCardClick(card)} />
+              <PlayingCard
+                key={card.id}
+                card={card}
+                onClick={onCardClick ? () => onCardClick(card) : undefined}
+              />
             ))}
           </div>
         )}
