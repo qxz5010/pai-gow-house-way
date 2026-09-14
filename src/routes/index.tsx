@@ -293,7 +293,34 @@ function Index() {
               </button>
             </div>
 
-            {result && !result.legal && (
+            {settlement && (
+              <div
+                className={`mt-6 rounded-2xl p-5 ring-1 ${
+                  settlement.outcome === "win"
+                    ? "bg-gold/15 ring-gold/40"
+                    : settlement.outcome === "lose"
+                      ? "bg-ribbon/20 ring-ribbon/40"
+                      : "bg-white/5 ring-white/15"
+                }`}
+              >
+                <p
+                  className={`text-2xl font-semibold ${
+                    settlement.outcome === "win" ? "text-gold" : "text-paper"
+                  }`}
+                >
+                  {settlement.summary}
+                </p>
+                <p className="mt-2 text-sm text-paper/70 text-pretty max-w-[70ch]">
+                  {settlement.detail}
+                </p>
+                <div className="mt-3 flex gap-4 text-xs font-semibold uppercase tracking-[0.14em]">
+                  <SideTag label="High" outcome={settlement.highResult} />
+                  <SideTag label="Low" outcome={settlement.lowResult} />
+                </div>
+              </div>
+            )}
+
+            {result && !result.legal && !showdown && (
               <p className="mt-4 text-sm font-semibold text-gold">
                 That split fouls: the high hand must outrank the low hand — otherwise the hand is an automatic loss.
               </p>
