@@ -78,24 +78,17 @@ function Index() {
 
   function place(card: Card) {
     if (showdown) return;
-    const wantsHigh = target === "high" ? high.length < 5 : low.length >= 2;
-    if (wantsHigh && high.length < 5) {
-      setHigh((prev) => [...prev, card].sort((a, b) => effRank(b) - effRank(a)));
-    } else if (low.length < 2) {
+    if (low.length < 2) {
       setLow((prev) => [...prev, card].sort((a, b) => effRank(b) - effRank(a)));
-    } else if (high.length < 5) {
-      setHigh((prev) => [...prev, card].sort((a, b) => effRank(b) - effRank(a)));
     }
   }
 
-  function remove(card: Card, zone: Zone) {
+  function remove(card: Card) {
     if (showdown) return;
-    const setter = zone === "high" ? setHigh : setLow;
-    setter((prev) => prev.filter((c) => c.id !== card.id));
+    setLow((prev) => prev.filter((c) => c.id !== card.id));
   }
 
   function reset() {
-    setHigh([]);
     setLow([]);
     setShowHouse(false);
     setShowdown(false);
@@ -115,7 +108,6 @@ function Index() {
 
   function useHouseWay() {
     if (showdown || !house) return;
-    setHigh(house.high);
     setLow(house.low);
     setShowHouse(true);
   }
