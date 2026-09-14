@@ -555,3 +555,69 @@ export const HOUSE_WAY_RULES: RuleEntry[] = [
       "2–6 stay together; higher quads split into two pairs when the leftovers can't carry the low hand.",
   },
 ];
+
+export type Outcome = "win" | "lose" | "push";
+
+export interface Settlement {
+  outcome: Outcome;
+  highResult: Outcome;
+  lowResult: Outcome;
+  summary: string;
+  detail: string;
+}
+
+function compareSide(mine: HandValue, theirs: HandValue): Outcome {
+  const diff = compareValue(mine, theirs);
+  // Copy hands go to the dealer.
+  return diff > 0 ? "win" : "lose";
+}
+
+const OUTCOME_WORD: Record<Outcome, string> = {
+  win: "wins",
+  lose: "loses",
+  push: "pushes",
+};
+
+/** Settle a player split against the dealer's House Way split. */
+export function settle(
+  playerHigh: Card[],
+  playerLow: Card[],
+  dealerHigh: Card[],
+  dealerLow: Card[],
+): Settlement {
+  if (!isLegalSplit(playerHigh, playerLow)) {
+    return {
+      outcome: "lose",
+      highResult: "lose",
+      lowResult: "lose",
+      summary: "Foul — automatic loss",
+      detail: "The high hand must outrank the low hand. A fouled hand loses the bet outright.",
+    };
+  }
+
+  const ph = evaluate5(playerHigh);
+  const pl = evaluate2(playerLow);
+  const dh = evaluate5(dealerHigh);
+  const dl = evaluate2(dealerLow);
+
+  const highResult = compareSide(ph, dh);
+  const lowResult = compareSide(pl, dl);
+
+  const outcome: Outcome =
+    highResult === "win" && lowResult === "win"
+      ? "win"
+      : highResult === "lose" && lowResult === "lose"
+        ? "lose"
+        : "push";
+
+  const summary =
+    outcome === "win" ? "You win the hand" : outcome === "lose" ? "Dealer wins the hand" : "Push";
+
+  return {
+    outcome,
+    highResult,
+    lowResult,
+    summary,
+    detail: `High hand: ${ph.name} vs ${dh.name} — your high hand ${OUTCOME_WORD[highResult]}. Low hand: ${pl.name} vs ${dl.name} — your low hand ${OUTCOME_WORD[lowResult]}. Identical hands (copies) go to the dealer.`,
+  };
+}
