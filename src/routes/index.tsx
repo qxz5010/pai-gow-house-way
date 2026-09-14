@@ -54,7 +54,7 @@ function Index() {
   const lowIds = useMemo(() => new Set(low.map((c) => c.id)), [low]);
   const tray = hand.filter((c) => !lowIds.has(c.id));
   const high = useMemo(
-    () => hand.filter((c) => !lowIds.has(c.id) && low.length === 2 ? !lowIds.has(c.id) : !lowIds.has(c.id)),
+    () => (low.length === 2 ? hand.filter((c) => !lowIds.has(c.id)) : []),
     [hand, lowIds, low.length],
   );
   const house = useMemo(() => (hand.length === 7 ? houseWay(hand) : null), [hand]);
