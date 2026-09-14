@@ -58,18 +58,20 @@ function Index() {
     [high, low],
   );
   const tray = hand.filter((c) => !placedIds.has(c.id));
-  const house = useMemo(() => houseWay(hand), [hand]);
+  const house = useMemo(() => (hand.length === 7 ? houseWay(hand) : null), [hand]);
   const dealerSplit = useMemo(
     () => (table ? houseWay(table.dealer) : null),
     [table],
   );
   const complete = high.length === 5 && low.length === 2;
-  const result = complete ? compareToHouseWay(high, low, house) : null;
+  const result = complete && house ? compareToHouseWay(high, low, house) : null;
   const settlement =
-    complete && showdown ? settle(high, low, dealerSplit.high, dealerSplit.low) : null;
+    complete && showdown && dealerSplit
+      ? settle(high, low, dealerSplit.high, dealerSplit.low)
+      : null;
 
   function revealShowdown() {
-    if (!complete || showdown) return;
+    if (!complete || showdown || !dealerSplit) return;
     const s = settle(high, low, dealerSplit.high, dealerSplit.low);
     setShowdown(true);
     setScore((prev) => ({ ...prev, [s.outcome]: prev[s.outcome] + 1 }));
