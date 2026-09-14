@@ -46,24 +46,23 @@ function Index() {
   }, []);
 
   const hand = useMemo(() => table?.player ?? [], [table]);
-  const [high, setHigh] = useState<Card[]>([]);
   const [low, setLow] = useState<Card[]>([]);
-  const [target, setTarget] = useState<Zone>("high");
   const [showHouse, setShowHouse] = useState(false);
   const [showdown, setShowdown] = useState(false);
   const [score, setScore] = useState({ win: 0, lose: 0, push: 0 });
 
-  const placedIds = useMemo(
-    () => new Set([...high, ...low].map((c) => c.id)),
-    [high, low],
+  const lowIds = useMemo(() => new Set(low.map((c) => c.id)), [low]);
+  const tray = hand.filter((c) => !lowIds.has(c.id));
+  const high = useMemo(
+    () => hand.filter((c) => !lowIds.has(c.id) && low.length === 2 ? !lowIds.has(c.id) : !lowIds.has(c.id)),
+    [hand, lowIds, low.length],
   );
-  const tray = hand.filter((c) => !placedIds.has(c.id));
   const house = useMemo(() => (hand.length === 7 ? houseWay(hand) : null), [hand]);
   const dealerSplit = useMemo(
     () => (table ? houseWay(table.dealer) : null),
     [table],
   );
-  const complete = high.length === 5 && low.length === 2;
+  const complete = low.length === 2 && high.length === 5;
   const result = complete && house ? compareToHouseWay(high, low, house) : null;
   const settlement =
     complete && showdown && dealerSplit
