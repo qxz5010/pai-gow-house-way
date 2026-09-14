@@ -115,10 +115,18 @@ function Index() {
   }
 
   function useHouseWay() {
-    if (showdown) return;
+    if (showdown || !house) return;
     setHigh(house.high);
     setLow(house.low);
     setShowHouse(true);
+  }
+
+  if (!table || !house || !dealerSplit) {
+    return (
+      <div className="page-shell min-h-screen text-paper font-sans antialiased grid place-items-center">
+        <p className="text-sm text-paper/60 tracking-wide">Shuffling the deck…</p>
+      </div>
+    );
   }
 
   return (
