@@ -1,0 +1,505 @@
+// Face Up Pai Gow Poker engine: 53-card deck (52 + joker), hand evaluation,
+// and a rules-driven House Way splitter.
+
+export type Suit = "s" | "h" | "d" | "c" | "j";
+
+export interface Card {
+  id: string;
+  /** 2-14 (14 = Ace). 0 for the joker. */
+  rank: number;
+  suit: Suit;
+}
+
+export const RANK_LABEL: Record<number, string> = {
+  14: "A",
+  13: "K",
+  12: "Q",
+  11: "J",
+  10: "10",
+  9: "9",
+  8: "8",
+  7: "7",
+  6: "6",
+  5: "5",
+  4: "4",
+  3: "3",
+  2: "2",
+};
+
+export const SUIT_SYMBOL: Record<Suit, string> = {
+  s: "♠",
+  h: "♥",
+  d: "♦",
+  c: "♣",
+  j: "★",
+};
+
+export function isRed(card: Card) {
+  return card.suit === "h" || card.suit === "d";
+}
+
+export function cardLabel(card: Card) {
+  if (card.suit === "j") return "鬼牌";
+  return `${RANK_LABEL[card.rank]}${SUIT_SYMBOL[card.suit]}`;
+}
+
+export function createDeck(): Card[] {
+  const deck: Card[] = [];
+  for (const suit of ["s", "h", "d", "c"] as Suit[]) {
+    for (let rank = 2; rank <= 14; rank++) {
+      deck.push({ id: `${rank}${suit}`, rank, suit });
+    }
+  }
+  deck.push({ id: "joker", rank: 0, suit: "j" });
+  return deck;
+}
+
+export function dealSeven(): Card[] {
+  const deck = createDeck();
+  for (let i = deck.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [deck[i], deck[j]] = [deck[j], deck[i]];
+  }
+  return deck.slice(0, 7).sort((a, b) => effRank(b) - effRank(a));
+}
+
+/** Joker plays as an ace unless it is completing a straight or flush. */
+export function effRank(card: Card) {
+  return card.suit === "j" ? 14 : card.rank;
+}
+
+export interface HandValue {
+  cat: number;
+  tie: number[];
+  name: string;
+}
+
+const FIVE_CAT_NAME: Record<number, string> = {
+  9: "五条 A",
+  8: "同花顺",
+  7: "四条",
+  6: "葫芦",
+  5: "同花",
+  4: "顺子",
+  3: "三条",
+  2: "两对",
+  1: "一对",
+  0: "散牌",
+};
+
+function compareValue(a: HandValue, b: HandValue) {
+  if (a.cat !== b.cat) return a.cat - b.cat;
+  for (let i = 0; i < Math.max(a.tie.length, b.tie.length); i++) {
+    const diff = (a.tie[i] ?? 0) - (b.tie[i] ?? 0);
+    if (diff !== 0) return diff;
+  }
+  return 0;
+}
+
+export const compareHands = compareValue;
+
+function evaluatePlain5(cards: Card[]): HandValue {
+  const ranks = cards.map((c) => c.rank).sort((a, b) => b - a);
+  const suits = cards.map((c) => c.suit);
+  const counts = new Map<number, number>();
+  for (const r of ranks) counts.set(r, (counts.get(r) ?? 0) + 1);
+
+  const groups = [...counts.entries()].sort((a, b) => b[1] - a[1] || b[0] - a[0]);
+  const isFlush = suits.every((s) => s === suits[0]);
+
+  const unique = [...new Set(ranks)].sort((a, b) => b - a);
+  let straightHigh = 0;
+  if (unique.length === 5) {
+    if (unique[0] - unique[4] === 4) straightHigh = unique[0];
+    // A-2-3-4-5 ranks just below A-K-Q-J-10 in Pai Gow.
+    else if (unique[0] === 14 && unique[1] === 5 && unique[4] === 2) straightHigh = 13.5;
+  }
+
+  if (counts.get(14) === 5) return { cat: 9, tie: [14], name: FIVE_CAT_NAME[9] };
+  if (straightHigh && isFlush) return { cat: 8, tie: [straightHigh], name: FIVE_CAT_NAME[8] };
+  if (groups[0][1] === 4)
+    return { cat: 7, tie: [groups[0][0], groups[1][0]], name: FIVE_CAT_NAME[7] };
+  if (groups[0][1] === 3 && groups[1]?.[1] === 2)
+    return { cat: 6, tie: [groups[0][0], groups[1][0]], name: FIVE_CAT_NAME[6] };
+  if (isFlush) return { cat: 5, tie: unique, name: FIVE_CAT_NAME[5] };
+  if (straightHigh) return { cat: 4, tie: [straightHigh], name: FIVE_CAT_NAME[4] };
+  if (groups[0][1] === 3)
+    return {
+      cat: 3,
+      tie: [groups[0][0], ...groups.slice(1).map((g) => g[0])],
+      name: FIVE_CAT_NAME[3],
+    };
+  if (groups[0][1] === 2 && groups[1]?.[1] === 2)
+    return {
+      cat: 2,
+      tie: [groups[0][0], groups[1][0], groups[2][0]],
+      name: FIVE_CAT_NAME[2],
+    };
+  if (groups[0][1] === 2)
+    return {
+      cat: 1,
+      tie: [groups[0][0], ...groups.slice(1).map((g) => g[0])],
+      name: FIVE_CAT_NAME[1],
+    };
+  return { cat: 0, tie: unique, name: FIVE_CAT_NAME[0] };
+}
+
+/** Evaluate a 5-card hand, resolving the joker as a semi-wild card. */
+export function evaluate5(cards: Card[]): HandValue {
+  const jokerIndex = cards.findIndex((c) => c.suit === "j");
+  if (jokerIndex === -1) return evaluatePlain5(cards);
+
+  const others = cards.filter((_, i) => i !== jokerIndex);
+  let best: HandValue | null = null;
+  const deck = createDeck().filter((c) => c.suit !== "j");
+  for (const sub of deck) {
+    if (others.some((c) => c.id === sub.id)) continue;
+    const value = evaluatePlain5([...others, sub]);
+    // Joker is only wild for straights/flushes; otherwise it is an ace.
+    const legal = sub.rank === 14 || value.cat === 4 || value.cat === 5 || value.cat === 8;
+    if (!legal) continue;
+    if (!best || compareValue(value, best) > 0) best = value;
+  }
+  return best ?? evaluatePlain5([...others, { id: "as", rank: 14, suit: "s" }]);
+}
+
+export function evaluate2(cards: Card[]): HandValue {
+  const ranks = cards.map(effRank).sort((a, b) => b - a);
+  if (ranks[0] === ranks[1])
+    return { cat: 1, tie: ranks, name: `一对 ${RANK_LABEL[ranks[0]]}` };
+  return {
+    cat: 0,
+    tie: ranks,
+    name: `${RANK_LABEL[ranks[0]]} / ${RANK_LABEL[ranks[1]]} 散牌`,
+  };
+}
+
+/** A split is legal when the 5-card hand outranks the 2-card hand. */
+export function isLegalSplit(high: Card[], low: Card[]) {
+  if (high.length !== 5 || low.length !== 2) return false;
+  const h = evaluate5(high);
+  const l = evaluate2(low);
+  if (h.cat > 1) return true;
+  if (h.cat !== l.cat) return h.cat > l.cat;
+  // Same shape: compare the meaningful ranks.
+  const hTop = h.cat === 1 ? h.tie[0] : Math.max(...high.map(effRank));
+  const lTop = l.tie[0];
+  if (hTop !== lTop) return hTop > lTop;
+  const hSecond =
+    h.cat === 1 ? h.tie[1] : [...high.map(effRank)].sort((a, b) => b - a)[1];
+  return hSecond >= l.tie[1];
+}
+
+export interface Split {
+  high: Card[];
+  low: Card[];
+  rule: string;
+  detail: string;
+}
+
+function combos2(cards: Card[]): [Card[], Card[]][] {
+  const out: [Card[], Card[]][] = [];
+  for (let i = 0; i < cards.length; i++) {
+    for (let j = i + 1; j < cards.length; j++) {
+      const low = [cards[i], cards[j]];
+      const high = cards.filter((_, k) => k !== i && k !== j);
+      out.push([high, low]);
+    }
+  }
+  return out;
+}
+
+/** Among legal splits, pick the strongest possible 2-card hand. */
+function bestLegal(cards: Card[]): { high: Card[]; low: Card[] } {
+  let best: { high: Card[]; low: Card[]; l: HandValue; h: HandValue } | null = null;
+  for (const [high, low] of combos2(cards)) {
+    if (!isLegalSplit(high, low)) continue;
+    const l = evaluate2(low);
+    const h = evaluate5(high);
+    if (!best || compareValue(l, best.l) > 0 || (compareValue(l, best.l) === 0 && compareValue(h, best.h) > 0)) {
+      best = { high, low, l, h };
+    }
+  }
+  if (!best) {
+    const sorted = [...cards].sort((a, b) => effRank(b) - effRank(a));
+    return { high: sorted.slice(0, 5), low: sorted.slice(5) };
+  }
+  return { high: best.high, low: best.low };
+}
+
+/** Keep a made 5-card hand (straight or better) in back, best front possible. */
+function keepMadeHandBack(cards: Card[], minCat: number) {
+  let best: { high: Card[]; low: Card[]; l: HandValue } | null = null;
+  for (const [high, low] of combos2(cards)) {
+    const h = evaluate5(high);
+    if (h.cat < minCat) continue;
+    if (!isLegalSplit(high, low)) continue;
+    const l = evaluate2(low);
+    if (!best || compareValue(l, best.l) > 0) best = { high, low, l };
+  }
+  return best;
+}
+
+interface Analysis {
+  sorted: Card[];
+  pairs: number[];
+  trips: number[];
+  quads: number[];
+  quints: number[];
+  byRank: Map<number, Card[]>;
+}
+
+function analyze(cards: Card[]): Analysis {
+  const sorted = [...cards].sort((a, b) => effRank(b) - effRank(a));
+  const byRank = new Map<number, Card[]>();
+  for (const c of sorted) {
+    const r = effRank(c);
+    byRank.set(r, [...(byRank.get(r) ?? []), c]);
+  }
+  const pairs: number[] = [];
+  const trips: number[] = [];
+  const quads: number[] = [];
+  const quints: number[] = [];
+  for (const [rank, group] of byRank) {
+    if (group.length === 2) pairs.push(rank);
+    if (group.length === 3) trips.push(rank);
+    if (group.length === 4) quads.push(rank);
+    if (group.length >= 5) quints.push(rank);
+  }
+  pairs.sort((a, b) => b - a);
+  trips.sort((a, b) => b - a);
+  return { sorted, pairs, trips, quads, quints, byRank };
+}
+
+function without(cards: Card[], remove: Card[]) {
+  const ids = new Set(remove.map((c) => c.id));
+  return cards.filter((c) => !ids.has(c.id));
+}
+
+function finish(high: Card[], low: Card[], rule: string, detail: string, all: Card[]): Split {
+  if (high.length === 5 && low.length === 2 && isLegalSplit(high, low)) {
+    return {
+      high: [...high].sort((a, b) => effRank(b) - effRank(a)),
+      low: [...low].sort((a, b) => effRank(b) - effRank(a)),
+      rule,
+      detail,
+    };
+  }
+  const fb = bestLegal(all);
+  return {
+    high: [...fb.high].sort((a, b) => effRank(b) - effRank(a)),
+    low: [...fb.low].sort((a, b) => effRank(b) - effRank(a)),
+    rule: "取合法最优拆分",
+    detail: "此牌型无对应固定路数，按「小牌区尽量大、且大牌区必须不小于小牌区」取最优拆分。",
+  };
+}
+
+/**
+ * Standard-style House Way for Face Up Pai Gow Poker.
+ * Returns the recommended split plus the rule that produced it.
+ */
+export function houseWay(cards: Card[]): Split {
+  const a = analyze(cards);
+  const s = a.sorted;
+
+  // 五条 A（含鬼牌）
+  if (a.quints.length) {
+    const aces = a.byRank.get(14)!;
+    const rest = without(s, aces);
+    return finish(
+      [...aces.slice(0, 3), ...rest.slice(0, 2)],
+      aces.slice(3, 5),
+      "五条 A：拆开打",
+      "三张 A 留在大牌区，两张 A 进小牌区——两道都极强，胜过把五条全押在大牌区。",
+      cards,
+    );
+  }
+
+  // 四条
+  if (a.quads.length) {
+    const rank = a.quads[0];
+    const quad = a.byRank.get(rank)!;
+    const rest = without(s, quad);
+    const frontKeep = rest.slice(0, 2);
+    const frontValue = evaluate2(frontKeep);
+    const strongFront = frontValue.cat === 1 || frontValue.tie[0] === 14;
+    if (rank <= 6 || strongFront) {
+      return finish(
+        [...quad, ...rest.slice(0, 1)],
+        frontKeep,
+        `四条 ${RANK_LABEL[rank]}：整组留大牌区`,
+        rank <= 6
+          ? "小四条（2–6）本身容易被压，整组留在大牌区，小牌区用剩余最高两张。"
+          : "剩余牌足够撑起小牌区（成对或带 A），四条不必拆。",
+        cards,
+      );
+    }
+    return finish(
+      [...quad.slice(0, 2), ...rest.slice(0, 3)],
+      quad.slice(2, 4),
+      `四条 ${RANK_LABEL[rank]}：拆成两对`,
+      "剩余牌撑不起小牌区时，把四条拆开：两张进小牌区做对子，另两张留大牌区。",
+      cards,
+    );
+  }
+
+  // 两组三条
+  if (a.trips.length === 2) {
+    const hi = a.byRank.get(a.trips[0])!;
+    const lo = a.byRank.get(a.trips[1])!;
+    const rest = without(s, [...hi, ...lo]);
+    return finish(
+      [...lo, ...hi.slice(2, 3), ...rest.slice(0, 1)],
+      hi.slice(0, 2),
+      "两组三条：大三条拆一对上小牌区",
+      "较大三条拆出一对放小牌区，较小三条留在大牌区，两道同时保持强度。",
+      cards,
+    );
+  }
+
+  // 葫芦（三条 + 对子）
+  if (a.trips.length === 1 && a.pairs.length >= 1) {
+    const trip = a.byRank.get(a.trips[0])!;
+    const pairRank = a.pairs[0];
+    const pair = a.byRank.get(pairRank)!;
+    const rest = without(s, [...trip, ...pair]);
+    return finish(
+      [...trip, ...rest.slice(0, 2)],
+      pair,
+      "葫芦：一定拆开",
+      "三条留大牌区，对子进小牌区。若有两个对子，用较大的对子进小牌区。",
+      cards,
+    );
+  }
+
+  // 同花顺 / 同花 / 顺子
+  const madeHand = keepMadeHandBack(cards, 4);
+  if (madeHand && a.trips.length === 0) {
+    const h = evaluate5(madeHand.high);
+    return finish(
+      madeHand.high,
+      madeHand.low,
+      `${h.name}：留在大牌区`,
+      "在保住大牌区顺子／同花的前提下，把可用的最大两张牌放进小牌区。",
+      cards,
+    );
+  }
+
+  // 三条
+  if (a.trips.length === 1) {
+    const rank = a.trips[0];
+    const trip = a.byRank.get(rank)!;
+    const rest = without(s, trip);
+    if (rank === 14) {
+      return finish(
+        [...trip.slice(0, 2), ...rest.slice(0, 3)],
+        [trip[2], rest[0]],
+        "三条 A：拆开打",
+        "留一对 A 在大牌区，另一张 A 带最大散牌进小牌区——唯一需要拆开的三条。",
+        cards,
+      );
+    }
+    return finish(
+      [...trip, ...rest.slice(2, 4)],
+      rest.slice(0, 2),
+      `三条 ${RANK_LABEL[rank]}：整组留大牌区`,
+      "三条不拆，小牌区用剩余最高的两张牌。",
+      cards,
+    );
+  }
+
+  // 三个对子
+  if (a.pairs.length === 3) {
+    const front = a.byRank.get(a.pairs[0])!;
+    const rest = without(s, front);
+    return finish(rest, front, "三个对子：最大的对子上小牌区", "最大对子放小牌区，剩下两对留在大牌区。", cards);
+  }
+
+  // 两个对子
+  if (a.pairs.length === 2) {
+    const [hi, lo] = a.pairs;
+    const hiPair = a.byRank.get(hi)!;
+    const loPair = a.byRank.get(lo)!;
+    const rest = without(s, [...hiPair, ...loPair]);
+    const kicker = rest[0];
+    const sum = hi + lo;
+    const keepTogether =
+      hi !== 14 &&
+      ((sum <= 6 && effRank(kicker) >= 13) || (sum >= 7 && sum <= 11 && effRank(kicker) === 14));
+    if (keepTogether) {
+      return finish(
+        [...hiPair, ...loPair, kicker],
+        rest.slice(1, 3),
+        "两对：不拆，靠高张撑小牌区",
+        `两对点数合计 ${sum}，且手上有 ${cardLabel(kicker)} 这样的高张，两对留在大牌区更划算。`,
+        cards,
+      );
+    }
+    return finish(
+      [...hiPair, ...rest.slice(0, 3)],
+      loPair,
+      "两对：拆开，大对留大牌区",
+      "较大的对子留在大牌区，较小的对子进小牌区，两道都不落空。",
+      cards,
+    );
+  }
+
+  // 一个对子
+  if (a.pairs.length === 1) {
+    const pair = a.byRank.get(a.pairs[0])!;
+    const rest = without(s, pair);
+    return finish(
+      [...pair, ...rest.slice(2, 5)],
+      rest.slice(0, 2),
+      `一对 ${RANK_LABEL[a.pairs[0]]}：对子留大牌区`,
+      "对子留在大牌区，小牌区放剩余最高的两张牌。",
+      cards,
+    );
+  }
+
+  // 散牌
+  return finish(
+    [s[0], ...s.slice(3, 7)],
+    [s[1], s[2]],
+    "散牌：最高张留大牌区",
+    "最大的一张留在大牌区，第二、第三大的两张进小牌区。",
+    cards,
+  );
+}
+
+export interface SplitComparison {
+  same: boolean;
+  highValue: HandValue;
+  lowValue: HandValue;
+  legal: boolean;
+}
+
+export function compareToHouseWay(
+  high: Card[],
+  low: Card[],
+  house: Split,
+): SplitComparison {
+  const ids = (cards: Card[]) => cards.map((c) => c.id).sort().join(",");
+  return {
+    same: ids(high) === ids(house.high) && ids(low) === ids(house.low),
+    highValue: evaluate5(high),
+    lowValue: evaluate2(low),
+    legal: isLegalSplit(high, low),
+  };
+}
+
+export interface RuleEntry {
+  type: string;
+  action: string;
+}
+
+export const HOUSE_WAY_RULES: RuleEntry[] = [
+  { type: "散牌", action: "最高张留大牌区，第二、第三大的两张进小牌区。" },
+  { type: "一对", action: "对子留大牌区，小牌区放剩余最高两张。" },
+  { type: "两对", action: "一般拆开，大对留大牌区；点数很小且手上有 K／A 时才不拆。" },
+  { type: "三个对子", action: "最大的对子放小牌区，其余两对留在大牌区。" },
+  { type: "三条", action: "整组留大牌区；只有三条 A 要拆，留一对 A，另一张 A 上小牌区。" },
+  { type: "顺子／同花／同花顺", action: "牌型留在大牌区，小牌区放可用的最大两张。" },
+  { type: "葫芦", action: "一定拆开：三条留大牌区，对子进小牌区。" },
+  { type: "四条", action: "2–6 不拆；点数更高时，剩余牌撑不起小牌区就拆成两对。" },
+];
