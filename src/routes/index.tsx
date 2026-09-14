@@ -255,22 +255,10 @@ function Index() {
             </div>
 
             <div className="mt-6 flex items-center gap-2">
-              <span className="text-xs text-paper/50">Place into</span>
-              <div className="flex rounded-full bg-felt-deep/60 p-1 ring-1 ring-white/10">
-                {(["high", "low"] as Zone[]).map((zone) => (
-                  <button
-                    key={zone}
-                    type="button"
-                    onClick={() => setTarget(zone)}
-                    className={`rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
-                      target === zone ? "bg-ribbon text-paper" : "text-paper/60 hover:text-paper"
-                    }`}
-                  >
-                    {zone === "high" ? "High Hand" : "Low Hand"}
-                  </button>
-                ))}
-              </div>
-              <span className="text-xs text-paper/40">Click a placed card to return it to the tray</span>
+              <span className="text-xs text-paper/50">
+                Pick two cards for your Low Hand — the other five form your High Hand automatically.
+              </span>
+              <span className="text-xs text-paper/40">Click a card in the Low Hand to take it back</span>
             </div>
 
             <div className="mt-6 grid grid-cols-1 md:grid-cols-2 gap-5">
@@ -278,19 +266,18 @@ function Index() {
                 badge="5"
                 badgeClass="bg-ribbon"
                 title="High Hand · Five Cards"
-                empty="Place five cards"
+                empty="Filled automatically once you pick your Low Hand"
                 cards={high}
                 valueName={high.length === 5 ? evaluate5(high).name : undefined}
-                onCardClick={(card) => remove(card, "high")}
               />
               <HandZone
                 badge="2"
                 badgeClass="bg-ink ring-1 ring-white/15"
                 title="Low Hand · Two Cards"
-                empty="Place two cards"
+                empty="Pick two cards"
                 cards={low}
                 valueName={low.length === 2 ? evaluate2(low).name : undefined}
-                onCardClick={(card) => remove(card, "low")}
+                onCardClick={(card) => remove(card)}
               />
             </div>
 
