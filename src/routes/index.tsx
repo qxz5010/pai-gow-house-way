@@ -37,11 +37,14 @@ type Zone = "high" | "low";
 
 function Index() {
   const [round, setRound] = useState(1);
-  const [hand, setHand] = useState<Card[]>(() => dealSeven());
+  const [table, setTable] = useState(() => dealTable());
+  const hand = table.player;
   const [high, setHigh] = useState<Card[]>([]);
   const [low, setLow] = useState<Card[]>([]);
   const [target, setTarget] = useState<Zone>("high");
   const [showHouse, setShowHouse] = useState(false);
+  const [showdown, setShowdown] = useState(false);
+  const [score, setScore] = useState({ win: 0, lose: 0, push: 0 });
 
   const placedIds = useMemo(
     () => new Set([...high, ...low].map((c) => c.id)),
@@ -49,8 +52,18 @@ function Index() {
   );
   const tray = hand.filter((c) => !placedIds.has(c.id));
   const house = useMemo(() => houseWay(hand), [hand]);
+  const dealerSplit = useMemo(() => houseWay(table.dealer), [table.dealer]);
   const complete = high.length === 5 && low.length === 2;
   const result = complete ? compareToHouseWay(high, low, house) : null;
+  const settlement =
+    complete && showdown ? settle(high, low, dealerSplit.high, dealerSplit.low) : null;
+
+  function revealShowdown() {
+    if (!complete || showdown) return;
+    const s = settle(high, low, dealerSplit.high, dealerSplit.low);
+    setShowdown(true);
+    setScore((prev) => ({ ...prev, [s.outcome]: prev[s.outcome] + 1 }));
+  }
 
   function place(card: Card) {
     const wantsHigh = target === "high" ? high.length < 5 : low.length >= 2;
