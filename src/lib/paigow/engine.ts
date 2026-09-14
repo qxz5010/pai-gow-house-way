@@ -58,7 +58,7 @@ export function createDeck(): Card[] {
   return deck;
 }
 
-export function dealSeven(): Card[] {
+function shuffled(): Card[] {
   const deck = createDeck();
   for (let i = deck.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
@@ -66,7 +66,18 @@ export function dealSeven(): Card[] {
     deck[i] = deck[j]!;
     deck[j] = a;
   }
-  return deck.slice(0, 7).sort((x, y) => effRank(y) - effRank(x));
+  return deck;
+}
+
+export function dealSeven(): Card[] {
+  return shuffled().slice(0, 7).sort((x, y) => effRank(y) - effRank(x));
+}
+
+/** Deal seven cards to the player and seven to the dealer from one deck. */
+export function dealTable(): { player: Card[]; dealer: Card[] } {
+  const deck = shuffled();
+  const sort = (cards: Card[]) => [...cards].sort((x, y) => effRank(y) - effRank(x));
+  return { player: sort(deck.slice(0, 7)), dealer: sort(deck.slice(7, 14)) };
 }
 
 /** Joker plays as an ace unless it is completing a straight or flush. */
