@@ -141,13 +141,63 @@ function Index() {
         <section className="relative rounded-[28px] felt-sheen ring-1 ring-white/10 shadow-[0_40px_80px_-30px_rgba(0,0,0,0.8)] overflow-hidden">
           <div className="absolute inset-3 rounded-[20px] border border-white/10 pointer-events-none" />
           <div className="relative px-5 sm:px-8 py-8 sm:py-10">
-            <div className="flex items-center gap-3 mb-6">
+            <div className="flex items-center gap-3 mb-5">
               <span className="text-xs font-medium uppercase tracking-[0.18em] text-paper/60">
-                Deal Tray
+                Dealer · Face Up
+              </span>
+              <div className="h-px flex-1 bg-white/10" />
+              <span className="text-xs text-paper/50">
+                W {score.win} · L {score.lose} · P {score.push}
+              </span>
+            </div>
+
+            <div className="rounded-2xl bg-felt-deep/40 ring-1 ring-white/10 p-4">
+              {showdown ? (
+                <div className="grid gap-4 sm:grid-cols-[1.6fr_1fr]">
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-[0.16em] text-paper/50">
+                      Dealer High · {evaluate5(dealerSplit.high).name}
+                    </p>
+                    <div className="mt-2 flex gap-2 flex-wrap">
+                      {dealerSplit.high.map((card) => (
+                        <PlayingCard key={card.id} card={card} size="sm" />
+                      ))}
+                    </div>
+                  </div>
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-[0.16em] text-paper/50">
+                      Dealer Low · {evaluate2(dealerSplit.low).name}
+                    </p>
+                    <div className="mt-2 flex gap-2 flex-wrap">
+                      {dealerSplit.low.map((card) => (
+                        <PlayingCard key={card.id} card={card} size="sm" />
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <>
+                  <div className="flex gap-2 justify-center flex-wrap">
+                    {table.dealer.map((card, i) => (
+                      <PlayingCard key={card.id} card={card} size="sm" delayMs={40 + i * 50} />
+                    ))}
+                  </div>
+                  <p className="mt-3 text-center text-xs text-paper/45">
+                    The dealer’s seven cards are face up. The dealer always splits by the House Way —
+                    revealed at showdown.
+                  </p>
+                </>
+              )}
+            </div>
+
+            <div className="flex items-center gap-3 mt-8 mb-6">
+              <span className="text-xs font-medium uppercase tracking-[0.18em] text-paper/60">
+                Your Deal Tray
               </span>
               <div className="h-px flex-1 bg-white/10" />
               <span className="text-sm font-semibold text-gold">Round {round}</span>
             </div>
+
 
             <div className="flex gap-2 sm:gap-3 justify-center flex-wrap min-h-28 sm:min-h-32">
               {tray.length === 0 ? (
