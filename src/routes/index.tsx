@@ -445,3 +445,13 @@ function HandZone({ badge, badgeClass, title, empty, cards, valueName, onCardCli
     </div>
   );
 }
+
+function SideTag({ label, outcome }: { label: string; outcome: Outcome }) {
+  const tone =
+    outcome === "win" ? "text-gold" : outcome === "lose" ? "text-paper/60" : "text-paper/70";
+  return (
+    <span className={tone}>
+      {label}: {outcome === "win" ? "Won" : outcome === "lose" ? "Lost" : "Push"}
+    </span>
+  );
+}
