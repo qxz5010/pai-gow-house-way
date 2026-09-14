@@ -132,8 +132,8 @@ function Index() {
               Two winning hands out.
             </h1>
             <p className="mt-4 text-base text-paper/70 text-pretty max-w-[56ch]">
-              Click the seven cards to place them into the two hands below, then hit “Show House
-              Way” to see the official split and the rule behind it.
+              The dealer’s seven cards are face up. Set your own two hands, then compare with the
+              dealer to see whether you win, lose, or push — plus the House Way behind every split.
             </p>
           </div>
         </section>
