@@ -5,12 +5,14 @@ import { PlayingCard } from "@/components/paigow/PlayingCard";
 import {
   HOUSE_WAY_RULES,
   compareToHouseWay,
-  dealSeven,
+  dealTable,
   effRank,
   evaluate2,
   evaluate5,
   houseWay,
+  settle,
   type Card,
+  type Outcome,
 } from "@/lib/paigow/engine";
 
 const TITLE = "Face Up Pai Gow Poker — House Way Trainer";
