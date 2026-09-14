@@ -168,6 +168,8 @@ function Index() {
         <section className="relative rounded-[28px] felt-sheen ring-1 ring-white/10 shadow-[0_40px_80px_-30px_rgba(0,0,0,0.8)] overflow-hidden">
           <div className="absolute inset-3 rounded-[20px] border border-white/10 pointer-events-none" />
           <div className="relative px-5 sm:px-8 py-8 sm:py-10">
+            {mode === "game" && (
+            <>
             <div className="flex items-center gap-3 mb-5">
               <span className="text-xs font-medium uppercase tracking-[0.18em] text-paper/60">
                 Dealer · Face Up
@@ -216,6 +218,8 @@ function Index() {
                 </>
               )}
             </div>
+            </>
+            )}
 
             <div className="flex items-center gap-3 mt-8 mb-6">
               <span className="text-xs font-medium uppercase tracking-[0.18em] text-paper/60">
