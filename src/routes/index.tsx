@@ -66,6 +66,7 @@ function Index() {
   }
 
   function place(card: Card) {
+    if (showdown) return;
     const wantsHigh = target === "high" ? high.length < 5 : low.length >= 2;
     if (wantsHigh && high.length < 5) {
       setHigh((prev) => [...prev, card].sort((a, b) => effRank(b) - effRank(a)));
