@@ -348,13 +348,36 @@ function Index() {
               </div>
             )}
 
-            {result && !result.legal && !showdown && (
+            {mode === "training" && result && (
+              <div
+                className={`mt-6 rounded-2xl p-5 ring-1 ${
+                  result.same ? "bg-gold/15 ring-gold/40" : "bg-ribbon/20 ring-ribbon/40"
+                }`}
+              >
+                <p className={`text-2xl font-semibold ${result.same ? "text-gold" : "text-paper"}`}>
+                  {!result.legal
+                    ? "That split fouls."
+                    : result.same
+                      ? "That is the House Way."
+                      : "Not the House Way."}
+                </p>
+                <p className="mt-2 text-sm text-paper/70 text-pretty max-w-[70ch]">
+                  {!result.legal
+                    ? "The high hand must outrank the low hand — in a real game this hand is an automatic loss."
+                    : result.same
+                      ? "Your split matches the casino's House Way exactly. Well played."
+                      : `Your split is ${result.highValue.name} / ${result.lowValue.name}. The House Way recommendation is shown below.`}
+                </p>
+              </div>
+            )}
+
+            {mode === "game" && result && !result.legal && !showdown && (
               <p className="mt-4 text-sm font-semibold text-gold">
                 That split fouls: the high hand must outrank the low hand — otherwise the hand is an automatic loss.
               </p>
             )}
 
-            {showHouse && (
+            {(showHouse || (mode === "training" && result !== null && !result.same)) && (
               <div className="mt-6 rounded-2xl bg-paper text-ink p-5 ring-1 ring-black/5">
                 <div className="flex items-center gap-2">
                   <span className="size-2 rounded-full bg-ribbon shrink-0" />
