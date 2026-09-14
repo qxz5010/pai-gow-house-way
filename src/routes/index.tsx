@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { PlayingCard } from "@/components/paigow/PlayingCard";
 import {
@@ -34,11 +34,18 @@ export const Route = createFileRoute("/")({
 });
 
 type Zone = "high" | "low";
+type Mode = "training" | "game";
 
 function Index() {
+  const [mode, setMode] = useState<Mode>("training");
   const [round, setRound] = useState(1);
-  const [table, setTable] = useState(() => dealTable());
-  const hand = table.player;
+  const [table, setTable] = useState<{ player: Card[]; dealer: Card[] } | null>(null);
+
+  useEffect(() => {
+    setTable((t) => t ?? dealTable());
+  }, []);
+
+  const hand = useMemo(() => table?.player ?? [], [table]);
   const [high, setHigh] = useState<Card[]>([]);
   const [low, setLow] = useState<Card[]>([]);
   const [target, setTarget] = useState<Zone>("high");
@@ -51,15 +58,20 @@ function Index() {
     [high, low],
   );
   const tray = hand.filter((c) => !placedIds.has(c.id));
-  const house = useMemo(() => houseWay(hand), [hand]);
-  const dealerSplit = useMemo(() => houseWay(table.dealer), [table.dealer]);
+  const house = useMemo(() => (hand.length === 7 ? houseWay(hand) : null), [hand]);
+  const dealerSplit = useMemo(
+    () => (table ? houseWay(table.dealer) : null),
+    [table],
+  );
   const complete = high.length === 5 && low.length === 2;
-  const result = complete ? compareToHouseWay(high, low, house) : null;
+  const result = complete && house ? compareToHouseWay(high, low, house) : null;
   const settlement =
-    complete && showdown ? settle(high, low, dealerSplit.high, dealerSplit.low) : null;
+    complete && showdown && dealerSplit
+      ? settle(high, low, dealerSplit.high, dealerSplit.low)
+      : null;
 
   function revealShowdown() {
-    if (!complete || showdown) return;
+    if (!complete || showdown || !dealerSplit) return;
     const s = settle(high, low, dealerSplit.high, dealerSplit.low);
     setShowdown(true);
     setScore((prev) => ({ ...prev, [s.outcome]: prev[s.outcome] + 1 }));
@@ -96,11 +108,25 @@ function Index() {
     setRound((r) => r + 1);
   }
 
+  function switchMode(next: Mode) {
+    if (next === mode) return;
+    setMode(next);
+    deal();
+  }
+
   function useHouseWay() {
-    if (showdown) return;
+    if (showdown || !house) return;
     setHigh(house.high);
     setLow(house.low);
     setShowHouse(true);
+  }
+
+  if (!table || !house || !dealerSplit) {
+    return (
+      <div className="page-shell min-h-screen text-paper font-sans antialiased grid place-items-center">
+        <p className="text-sm text-paper/60 tracking-wide">Shuffling the deck…</p>
+      </div>
+    );
   }
 
   return (
@@ -116,7 +142,25 @@ function Index() {
               <p className="text-xs text-paper/50 tracking-wide">Face-Up Pai Gow Trainer</p>
             </div>
           </div>
-          <span className="hidden sm:inline text-sm text-paper/60">Hand-splitting practice · No real betting</span>
+          <div className="flex items-center gap-3">
+            <span className="hidden lg:inline text-sm text-paper/60">
+              Hand-splitting practice · No real betting
+            </span>
+            <div className="flex rounded-full bg-felt-deep/60 p-1 ring-1 ring-white/10">
+              {(["training", "game"] as Mode[]).map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  onClick={() => switchMode(m)}
+                  className={`rounded-full px-4 py-1.5 text-xs font-semibold transition-colors ${
+                    mode === m ? "bg-gold text-ink" : "text-paper/60 hover:text-paper"
+                  }`}
+                >
+                  {m === "training" ? "Training" : "Game"}
+                </button>
+              ))}
+            </div>
+          </div>
         </div>
       </header>
 
@@ -124,7 +168,7 @@ function Index() {
         <section className="py-10 sm:py-14">
           <div className="max-w-2xl">
             <p className="text-sm font-medium uppercase tracking-[0.22em] text-gold">
-              House Way Trainer
+              {mode === "training" ? "Training Mode" : "Game Mode · Face Up"}
             </p>
             <h1 className="mt-3 text-5xl sm:text-6xl font-semibold leading-none text-balance">
               Seven cards in.
@@ -132,8 +176,9 @@ function Index() {
               Two winning hands out.
             </h1>
             <p className="mt-4 text-base text-paper/70 text-pretty max-w-[56ch]">
-              The dealer’s seven cards are face up. Set your own two hands, then compare with the
-              dealer to see whether you win, lose, or push — plus the House Way behind every split.
+              {mode === "training"
+                ? "Only your seven cards are on the table. Split them into a five-card high hand and a two-card low hand, then check your answer against the official House Way, rule by rule."
+                : "The dealer’s seven cards are face up. Set your own two hands, then compare with the dealer to see whether you win, lose, or push — plus the House Way behind every split."}
             </p>
           </div>
         </section>
@@ -141,6 +186,8 @@ function Index() {
         <section className="relative rounded-[28px] felt-sheen ring-1 ring-white/10 shadow-[0_40px_80px_-30px_rgba(0,0,0,0.8)] overflow-hidden">
           <div className="absolute inset-3 rounded-[20px] border border-white/10 pointer-events-none" />
           <div className="relative px-5 sm:px-8 py-8 sm:py-10">
+            {mode === "game" && (
+            <>
             <div className="flex items-center gap-3 mb-5">
               <span className="text-xs font-medium uppercase tracking-[0.18em] text-paper/60">
                 Dealer · Face Up
@@ -189,6 +236,8 @@ function Index() {
                 </>
               )}
             </div>
+            </>
+            )}
 
             <div className="flex items-center gap-3 mt-8 mb-6">
               <span className="text-xs font-medium uppercase tracking-[0.18em] text-paper/60">
@@ -255,14 +304,16 @@ function Index() {
             </div>
 
             <div className="mt-6 flex flex-wrap items-center gap-3">
-              <button
-                type="button"
-                onClick={revealShowdown}
-                disabled={!complete || showdown}
-                className="rounded-full bg-gold hover:brightness-110 disabled:opacity-40 disabled:hover:brightness-100 transition-all py-3 px-6 text-base font-semibold text-ink ring-1 ring-white/10"
-              >
-                {showdown ? "Hand Settled" : "Compare With Dealer"}
-              </button>
+              {mode === "game" && (
+                <button
+                  type="button"
+                  onClick={revealShowdown}
+                  disabled={!complete || showdown}
+                  className="rounded-full bg-gold hover:brightness-110 disabled:opacity-40 disabled:hover:brightness-100 transition-all py-3 px-6 text-base font-semibold text-ink ring-1 ring-white/10"
+                >
+                  {showdown ? "Hand Settled" : "Compare With Dealer"}
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => setShowHouse(true)}
