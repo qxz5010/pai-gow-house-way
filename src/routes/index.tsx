@@ -13,9 +13,9 @@ import {
   type Card,
 } from "@/lib/paigow/engine";
 
-const TITLE = "牌九·路数助手 — Face Up Pai Gow House Way 训练台";
+const TITLE = "Face Up Pai Gow Poker — House Way Trainer";
 const DESCRIPTION =
-  "发七张牌，自己拆成大牌区五张与小牌区两张，一键对照庄家路数（House Way）的拆分与规则理由。纯策略训练，无真实投注。";
+  "Deal seven cards, split them into a five-card high hand and a two-card low hand, then compare against the House Way with rule-by-rule reasoning. Strategy practice only — no real betting.";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -93,11 +93,11 @@ function Index() {
               <span className="font-card text-xl font-semibold text-paper leading-none">P</span>
             </div>
             <div className="leading-tight">
-              <p className="text-lg font-semibold text-balance">牌九·路数助手</p>
-              <p className="text-xs text-paper/50 tracking-wide">Face-Up Pai Gow 训练台</p>
+              <p className="text-lg font-semibold text-balance">Pai Gow House Way</p>
+              <p className="text-xs text-paper/50 tracking-wide">Face-Up Pai Gow Trainer</p>
             </div>
           </div>
-          <span className="hidden sm:inline text-sm text-paper/60">手牌拆分训练 · 非真实投注</span>
+          <span className="hidden sm:inline text-sm text-paper/60">Hand-splitting practice · No real betting</span>
         </div>
       </header>
 
@@ -105,15 +105,16 @@ function Index() {
         <section className="py-10 sm:py-14">
           <div className="max-w-2xl">
             <p className="text-sm font-medium uppercase tracking-[0.22em] text-gold">
-              House Way 训练器
+              House Way Trainer
             </p>
             <h1 className="mt-3 text-5xl sm:text-6xl font-semibold leading-none text-balance">
-              把七张牌，
+              Seven cards in.
               <br className="hidden sm:block" />
-              拆成对得赢的下注。
+              Two winning hands out.
             </h1>
             <p className="mt-4 text-base text-paper/70 text-pretty max-w-[56ch]">
-              点击七张牌把它们放进下面两个手牌区，再点「显示庄家路数」，看看官方拆分与规则理由。
+              Click the seven cards to place them into the two hands below, then hit “Show House
+              Way” to see the official split and the rule behind it.
             </p>
           </div>
         </section>
@@ -123,15 +124,15 @@ function Index() {
           <div className="relative px-5 sm:px-8 py-8 sm:py-10">
             <div className="flex items-center gap-3 mb-6">
               <span className="text-xs font-medium uppercase tracking-[0.18em] text-paper/60">
-                发牌托盘
+                Deal Tray
               </span>
               <div className="h-px flex-1 bg-white/10" />
-              <span className="text-sm font-semibold text-gold">第 {round} 局</span>
+              <span className="text-sm font-semibold text-gold">Round {round}</span>
             </div>
 
             <div className="flex gap-2 sm:gap-3 justify-center flex-wrap min-h-28 sm:min-h-32">
               {tray.length === 0 ? (
-                <span className="self-center text-sm text-paper/40">七张牌已全部放好</span>
+                <span className="self-center text-sm text-paper/40">All seven cards placed</span>
               ) : (
                 tray.map((card, i) => (
                   <PlayingCard
@@ -145,7 +146,7 @@ function Index() {
             </div>
 
             <div className="mt-6 flex items-center gap-2">
-              <span className="text-xs text-paper/50">点击后放入</span>
+              <span className="text-xs text-paper/50">Place into</span>
               <div className="flex rounded-full bg-felt-deep/60 p-1 ring-1 ring-white/10">
                 {(["high", "low"] as Zone[]).map((zone) => (
                   <button
@@ -156,19 +157,19 @@ function Index() {
                       target === zone ? "bg-ribbon text-paper" : "text-paper/60 hover:text-paper"
                     }`}
                   >
-                    {zone === "high" ? "大牌区" : "小牌区"}
+                    {zone === "high" ? "High Hand" : "Low Hand"}
                   </button>
                 ))}
               </div>
-              <span className="text-xs text-paper/40">点击已放入的牌可退回托盘</span>
+              <span className="text-xs text-paper/40">Click a placed card to return it to the tray</span>
             </div>
 
             <div className="mt-6 grid grid-cols-1 md:grid-cols-2 gap-5">
               <HandZone
                 badge="5"
                 badgeClass="bg-ribbon"
-                title="大牌区 · 五张"
-                empty="放入五张牌"
+                title="High Hand · Five Cards"
+                empty="Place five cards"
                 cards={high}
                 valueName={high.length === 5 ? evaluate5(high).name : undefined}
                 onCardClick={(card) => remove(card, "high")}
@@ -176,8 +177,8 @@ function Index() {
               <HandZone
                 badge="2"
                 badgeClass="bg-ink ring-1 ring-white/15"
-                title="小牌区 · 两张"
-                empty="放入两张牌"
+                title="Low Hand · Two Cards"
+                empty="Place two cards"
                 cards={low}
                 valueName={low.length === 2 ? evaluate2(low).name : undefined}
                 onCardClick={(card) => remove(card, "low")}
@@ -190,34 +191,34 @@ function Index() {
                 onClick={() => setShowHouse(true)}
                 className="rounded-full bg-ribbon hover:bg-ribbon-deep transition-colors py-3 px-6 text-base font-semibold text-paper ring-1 ring-ribbon/40"
               >
-                显示庄家路数
+                Show House Way
               </button>
               <button
                 type="button"
                 onClick={useHouseWay}
                 className="rounded-full bg-white/5 hover:bg-white/10 transition-colors py-3 px-5 text-base font-medium text-paper/80 ring-1 ring-white/10"
               >
-                按路数摆牌
+                Set House Way
               </button>
               <button
                 type="button"
                 onClick={() => reset()}
                 className="rounded-full bg-white/5 hover:bg-white/10 transition-colors py-3 px-5 text-base font-medium text-paper/80 ring-1 ring-white/10"
               >
-                清空手牌区
+                Clear Hands
               </button>
               <button
                 type="button"
                 onClick={deal}
                 className="rounded-full bg-white/5 hover:bg-white/10 transition-colors py-3 px-5 text-base font-medium text-paper/80 ring-1 ring-white/10"
               >
-                重新发牌
+                Deal Again
               </button>
             </div>
 
             {result && !result.legal && (
               <p className="mt-4 text-sm font-semibold text-gold">
-                这样摆不合法：大牌区必须不小于小牌区，否则算「摆错」直接输。
+                That split fouls: the high hand must outrank the low hand — otherwise the hand is an automatic loss.
               </p>
             )}
 
@@ -226,7 +227,7 @@ function Index() {
                 <div className="flex items-center gap-2">
                   <span className="size-2 rounded-full bg-ribbon shrink-0" />
                   <p className="text-sm font-semibold uppercase tracking-[0.14em] text-ribbon-deep">
-                    庄家路数建议
+                    House Way Recommendation
                   </p>
                 </div>
                 <p className="mt-2 text-lg sm:text-xl font-semibold text-balance leading-tight">
@@ -237,7 +238,7 @@ function Index() {
                 <div className="mt-4 grid gap-4 sm:grid-cols-[1.6fr_1fr]">
                   <div>
                     <p className="text-xs font-semibold uppercase tracking-[0.16em] text-ink/50">
-                      大牌区 · {evaluate5(house.high).name}
+                      High Hand · {evaluate5(house.high).name}
                     </p>
                     <div className="mt-2 flex gap-2">
                       {house.high.map((card) => (
@@ -247,7 +248,7 @@ function Index() {
                   </div>
                   <div>
                     <p className="text-xs font-semibold uppercase tracking-[0.16em] text-ink/50">
-                      小牌区 · {evaluate2(house.low).name}
+                      Low Hand · {evaluate2(house.low).name}
                     </p>
                     <div className="mt-2 flex gap-2">
                       {house.low.map((card) => (
@@ -260,10 +261,11 @@ function Index() {
                 {result && (
                   <p className="mt-4 text-sm font-semibold">
                     {result.same ? (
-                      <span className="text-ribbon-deep">你的拆分与庄家路数完全一致。</span>
+                      <span className="text-ribbon-deep">Your split matches the House Way exactly.</span>
                     ) : (
                       <span className="text-ink/70">
-                        你的拆分是 {result.highValue.name} / {result.lowValue.name}，与庄家路数不同。
+                        Your split is {result.highValue.name} / {result.lowValue.name} — different
+                        from the House Way.
                       </span>
                     )}
                   </p>
@@ -275,8 +277,8 @@ function Index() {
 
         <section className="py-12 sm:py-16">
           <div className="max-w-2xl mb-6">
-            <p className="text-sm font-medium uppercase tracking-[0.22em] text-gold">路数速查</p>
-            <h2 className="mt-2 text-3xl font-semibold text-balance">按牌型查拆分</h2>
+            <p className="text-sm font-medium uppercase tracking-[0.22em] text-gold">House Way Cheat Sheet</p>
+            <h2 className="mt-2 text-3xl font-semibold text-balance">How to Split Each Hand Type</h2>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -295,8 +297,8 @@ function Index() {
 
       <footer className="border-t border-white/10">
         <div className="mx-auto max-w-6xl px-5 py-6 flex items-center justify-between gap-3">
-          <p className="text-sm text-paper/50">纯策略训练，无真实投注。</p>
-          <p className="text-xs text-paper/30">牌九路数助手 · 训练原型</p>
+          <p className="text-sm text-paper/50">Strategy practice only. No real betting.</p>
+          <p className="text-xs text-paper/30">Pai Gow House Way · Trainer</p>
         </div>
       </footer>
     </div>
