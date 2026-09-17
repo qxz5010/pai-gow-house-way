@@ -15,85 +15,85 @@ interface Props {
 type Pip = [number, number, boolean?];
 const PIP_LAYOUTS: Record<number, Pip[]> = {
   2: [
-    [50, 16],
-    [50, 84, true],
+    [50, 27],
+    [50, 73, true],
   ],
   3: [
-    [50, 16],
+    [50, 27],
     [50, 50],
-    [50, 84, true],
+    [50, 73, true],
   ],
   4: [
-    [26, 16],
-    [74, 16],
-    [26, 84, true],
-    [74, 84, true],
+    [35, 27],
+    [65, 27],
+    [35, 73, true],
+    [65, 73, true],
   ],
   5: [
-    [26, 16],
-    [74, 16],
+    [35, 27],
+    [65, 27],
     [50, 50],
-    [26, 84, true],
-    [74, 84, true],
+    [35, 73, true],
+    [65, 73, true],
   ],
   6: [
-    [26, 16],
-    [74, 16],
-    [26, 50],
-    [74, 50],
-    [26, 84, true],
-    [74, 84, true],
+    [35, 25],
+    [65, 25],
+    [35, 50],
+    [65, 50],
+    [35, 75, true],
+    [65, 75, true],
   ],
   7: [
-    [26, 16],
-    [74, 16],
-    [50, 33],
-    [26, 50],
-    [74, 50],
-    [26, 84, true],
-    [74, 84, true],
+    [35, 24],
+    [65, 24],
+    [50, 37],
+    [35, 50],
+    [65, 50],
+    [35, 76, true],
+    [65, 76, true],
   ],
   8: [
-    [26, 16],
-    [74, 16],
-    [50, 33],
-    [26, 50],
-    [74, 50],
-    [50, 67, true],
-    [26, 84, true],
-    [74, 84, true],
+    [35, 24],
+    [65, 24],
+    [50, 37],
+    [35, 50],
+    [65, 50],
+    [50, 63, true],
+    [35, 76, true],
+    [65, 76, true],
   ],
   9: [
-    [26, 14],
-    [74, 14],
-    [26, 38],
-    [74, 38],
+    [35, 20],
+    [65, 20],
+    [35, 37],
+    [65, 37],
     [50, 50],
-    [26, 62, true],
-    [74, 62, true],
-    [26, 86, true],
-    [74, 86, true],
+    [35, 63, true],
+    [65, 63, true],
+    [35, 80, true],
+    [65, 80, true],
   ],
   10: [
-    [26, 14],
-    [74, 14],
-    [50, 26],
-    [26, 38],
-    [74, 38],
-    [26, 62, true],
-    [74, 62, true],
-    [50, 74, true],
-    [26, 86, true],
-    [74, 86, true],
+    [35, 19],
+    [65, 19],
+    [50, 29],
+    [35, 39],
+    [65, 39],
+    [35, 61, true],
+    [65, 61, true],
+    [50, 71, true],
+    [35, 81, true],
+    [65, 81, true],
   ],
 };
 
 export function PlayingCard({ card, onClick, delayMs = 0, size = "md", highlighted }: Props) {
   const joker = card.suit === "j";
   const color = joker || isRed(card) ? "text-redsuit" : "text-blacksuit";
-  const box = size === "md" ? "w-16 sm:w-20 h-24 sm:h-28" : "w-12 h-[68px]";
-  const glyph = size === "md" ? "text-3xl sm:text-4xl" : "text-2xl";
-  const pipSize = size === "md" ? "text-base sm:text-lg" : "text-[10px]";
+  const box = size === "md" ? "w-20 h-[120px] sm:w-24 sm:h-36" : "w-12 h-[68px]";
+  const glyph = size === "md" ? "text-3xl sm:text-5xl" : "text-2xl";
+  const pipSize = size === "md" ? "text-[11px] sm:text-[13px]" : "text-[9px]";
   const pips = PIP_LAYOUTS[card.rank];
 
   return (
@@ -122,7 +122,7 @@ export function PlayingCard({ card, onClick, delayMs = 0, size = "md", highlight
             src={jokerImg}
             alt=""
             loading="lazy"
-            className={size === "md" ? "w-12 sm:w-14 h-auto" : "w-8 h-auto"}
+            className={size === "md" ? "w-14 sm:w-16 h-auto" : "w-8 h-auto"}
           />
         ) : pips ? (
           pips.map(([x, y, flip], i) => (
