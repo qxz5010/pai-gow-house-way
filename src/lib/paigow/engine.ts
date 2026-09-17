@@ -88,7 +88,7 @@ export function dealTable(): { player: Card[]; dealer: Card[] } {
   return { player: sort(deck.slice(0, 7)), dealer: sort(deck.slice(7, 14)) };
 }
 
-/** Joker plays as an ace unless it is completing a straight or flush. */
+/** Sorting rank only: the joker is fully wild and sorts as an ace. */
 export function effRank(card: Card) {
   return card.suit === "j" ? 14 : card.rank;
 }
