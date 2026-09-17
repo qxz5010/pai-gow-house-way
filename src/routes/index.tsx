@@ -5,6 +5,7 @@ import { PlayingCard } from "@/components/paigow/PlayingCard";
 import {
   HOUSE_WAY_RULES,
   compareToHouseWay,
+  createDeck,
   dealTable,
   effRank,
   evaluate2,
