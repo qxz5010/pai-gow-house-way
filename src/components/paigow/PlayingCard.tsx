@@ -1,5 +1,8 @@
 import { RANK_LABEL, SUIT_NAME, SUIT_SYMBOL, isRed, type Card } from "@/lib/paigow/engine";
 import jokerImg from "@/assets/joker.png";
+import jackImg from "@/assets/court-jack.png";
+import queenImg from "@/assets/court-queen.png";
+import kingImg from "@/assets/court-king.png";
 
 interface Props {
   card: Card;
@@ -14,6 +17,13 @@ const COURT_NAME: Record<number, string> = {
   11: "Jack",
   12: "Queen",
   13: "King",
+};
+
+// Classic double-headed court illustrations, shared across suits.
+const COURT_ART: Record<number, string> = {
+  11: jackImg,
+  12: queenImg,
+  13: kingImg,
 };
 
 // Classic pip layouts for ranks 2-10. Each pip: [x%, y%, flipped].
