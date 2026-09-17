@@ -79,7 +79,7 @@ function Index() {
     : setStart === null
       ? 0
       : Math.max(0, now - setStart);
-  const remainingMs = Math.max(0, SPEED_LIMIT_MS - elapsedMs);
+  
 
 
   const lowIds = useMemo(() => new Set(low.map((c) => c.id)), [low]);
