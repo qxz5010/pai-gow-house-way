@@ -35,6 +35,15 @@ export const Route = createFileRoute("/")({
 
 type Mode = "training" | "game";
 
+const SPEED_SET_SIZE = 7;
+const SPEED_LIMIT_MS = 35_000;
+
+function formatClock(ms: number) {
+  const total = ms / 1000;
+  return `${total.toFixed(1)}s`;
+}
+
+
 function Index() {
   const [mode, setMode] = useState<Mode>("training");
   const [round, setRound] = useState(1);
@@ -49,6 +58,29 @@ function Index() {
   const [showHouse, setShowHouse] = useState(false);
   const [showdown, setShowdown] = useState(false);
   const [score, setScore] = useState({ win: 0, lose: 0, push: 0 });
+
+  // Speed mode: timed set of SPEED_SET_SIZE hands within SPEED_LIMIT_MS
+  const [setStart, setSetStart] = useState<number | null>(null);
+  const [setDone, setSetDone] = useState(0);
+  const [setErrors, setSetErrors] = useState(0);
+  const [setResult, setSetResult] = useState<{ ms: number; errors: number; passed: boolean } | null>(
+    null,
+  );
+  const [now, setNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    if (mode !== "game" || setStart === null || setResult) return;
+    const id = window.setInterval(() => setNow(Date.now()), 100);
+    return () => window.clearInterval(id);
+  }, [mode, setStart, setResult]);
+
+  const elapsedMs = setResult
+    ? setResult.ms
+    : setStart === null
+      ? 0
+      : Math.max(0, now - setStart);
+  const remainingMs = Math.max(0, SPEED_LIMIT_MS - elapsedMs);
+
 
   const lowIds = useMemo(() => new Set(low.map((c) => c.id)), [low]);
   const tray = hand.filter((c) => !lowIds.has(c.id));
@@ -73,6 +105,18 @@ function Index() {
     const s = settle(high, low, dealerSplit.high, dealerSplit.low);
     setShowdown(true);
     setScore((prev) => ({ ...prev, [s.outcome]: prev[s.outcome] + 1 }));
+
+    if (mode === "game" && !setResult) {
+      const mistake = !result || !result.legal || !result.same;
+      const errors = setErrors + (mistake ? 1 : 0);
+      const done = setDone + 1;
+      setSetErrors(errors);
+      setSetDone(done);
+      if (done >= SPEED_SET_SIZE) {
+        const ms = setStart === null ? 0 : Date.now() - setStart;
+        setSetResult({ ms, errors, passed: !(ms > SPEED_LIMIT_MS && errors > 0) });
+      }
+    }
   }
 
   function place(card: Card) {
@@ -99,11 +143,30 @@ function Index() {
     setRound((r) => r + 1);
   }
 
+  function startSet() {
+    setSetDone(0);
+    setSetErrors(0);
+    setSetResult(null);
+    setSetStart(Date.now());
+    setNow(Date.now());
+    setScore({ win: 0, lose: 0, push: 0 });
+    deal();
+  }
+
   function switchMode(next: Mode) {
     if (next === mode) return;
     setMode(next);
-    deal();
+    if (next === "game") {
+      startSet();
+    } else {
+      setSetStart(null);
+      setSetResult(null);
+      setSetDone(0);
+      setSetErrors(0);
+      deal();
+    }
   }
+
 
   function useHouseWay() {
     if (showdown || !house) return;
@@ -184,14 +247,85 @@ function Index() {
           <div className="relative px-5 sm:px-8 py-8 sm:py-10">
             {mode === "game" && (
             <>
+            <div className="mb-5 rounded-2xl bg-felt-deep/50 ring-1 ring-white/10 p-4 flex flex-wrap items-center gap-4">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-paper/50">
+                  Timed Set · {SPEED_SET_SIZE} Hands in {SPEED_LIMIT_MS / 1000}s
+                </p>
+                <p
+                  className={`font-card text-4xl font-semibold leading-none tabular-nums ${
+                    setResult
+                      ? setResult.passed
+                        ? "text-gold"
+                        : "text-paper"
+                      : remainingMs === 0
+                        ? "text-ribbon"
+                        : "text-paper"
+                  }`}
+                >
+                  {setResult ? formatClock(setResult.ms) : formatClock(remainingMs)}
+                </p>
+                <p className="mt-1 text-xs text-paper/45">
+                  {setResult ? "Total time" : remainingMs === 0 ? "Over the limit" : "Time left"}
+                </p>
+              </div>
+              <div className="h-10 w-px bg-white/10" />
+              <div className="text-sm text-paper/70">
+                <p>
+                  Hand{" "}
+                  <span className="font-semibold text-gold">
+                    {Math.min(setDone + (setResult ? 0 : 1), SPEED_SET_SIZE)}
+                  </span>{" "}
+                  of {SPEED_SET_SIZE}
+                </p>
+                <p className="mt-1 text-xs text-paper/50">
+                  House Way misses: <span className="font-semibold text-paper/80">{setErrors}</span>
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={startSet}
+                className="ml-auto rounded-full bg-white/5 hover:bg-white/10 transition-colors py-2 px-4 text-sm font-medium text-paper/80 ring-1 ring-white/10"
+              >
+                {setResult ? "Start New Set" : "Restart Set"}
+              </button>
+              <span className="text-xs text-paper/50">
+                W {score.win} · L {score.lose} · P {score.push}
+              </span>
+            </div>
+
+            {setResult && (
+              <div
+                className={`mb-5 rounded-2xl p-5 ring-1 ${
+                  setResult.passed ? "bg-gold/15 ring-gold/40" : "bg-ribbon/20 ring-ribbon/40"
+                }`}
+              >
+                <p
+                  className={`text-2xl font-semibold ${
+                    setResult.passed ? "text-gold" : "text-paper"
+                  }`}
+                >
+                  {setResult.passed ? "Set passed." : "Set not passed."}
+                </p>
+                <p className="mt-2 text-sm text-paper/70 max-w-[70ch] text-pretty">
+                  {SPEED_SET_SIZE} hands in {formatClock(setResult.ms)} with {setResult.errors}{" "}
+                  House Way {setResult.errors === 1 ? "miss" : "misses"}.{" "}
+                  {setResult.passed
+                    ? setResult.ms > SPEED_LIMIT_MS
+                      ? "Over 35 seconds, but every split matched the House Way."
+                      : "Inside the 35-second limit."
+                    : "Going over 35 seconds with at least one wrong split does not pass."}
+                </p>
+              </div>
+            )}
+
+
             <div className="flex items-center gap-3 mb-5">
               <span className="text-xs font-medium uppercase tracking-[0.18em] text-paper/60">
                 Dealer · Face Up
               </span>
               <div className="h-px flex-1 bg-white/10" />
-              <span className="text-xs text-paper/50">
-                W {score.win} · L {score.lose} · P {score.push}
-              </span>
+
             </div>
 
             <div className="rounded-2xl bg-felt-deep/40 ring-1 ring-white/10 p-4">
@@ -290,13 +424,18 @@ function Index() {
               {mode === "game" && (
                 <button
                   type="button"
-                  onClick={revealShowdown}
-                  disabled={!complete || showdown}
+                  onClick={showdown ? (setResult ? startSet : deal) : revealShowdown}
+                  disabled={!complete && !showdown}
                   className="rounded-full bg-gold hover:brightness-110 disabled:opacity-40 disabled:hover:brightness-100 transition-all py-3 px-6 text-base font-semibold text-ink ring-1 ring-white/10"
                 >
-                  {showdown ? "Hand Settled" : "Compare With Dealer"}
+                  {showdown
+                    ? setResult
+                      ? "Start New Set"
+                      : "Next Hand"
+                    : "Compare With Dealer"}
                 </button>
               )}
+
               <button
                 type="button"
                 onClick={() => setShowHouse(true)}
