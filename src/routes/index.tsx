@@ -35,6 +35,15 @@ export const Route = createFileRoute("/")({
 
 type Mode = "training" | "game";
 
+const SPEED_SET_SIZE = 7;
+const SPEED_LIMIT_MS = 35_000;
+
+function formatClock(ms: number) {
+  const total = ms / 1000;
+  return `${total.toFixed(1)}s`;
+}
+
+
 function Index() {
   const [mode, setMode] = useState<Mode>("training");
   const [round, setRound] = useState(1);
