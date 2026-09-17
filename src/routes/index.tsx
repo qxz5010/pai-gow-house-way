@@ -667,6 +667,25 @@ function Index() {
                     ))}
                   </div>
                 </div>
+                {mode === "game" && speedPhase === "running" && !showdown && (
+                  <div className="self-center">
+                    <p className="text-xs font-semibold uppercase tracking-[0.16em] text-gold text-center">
+                      Call the Result
+                    </p>
+                    <div className="mt-2 flex flex-col gap-2">
+                      {(["win", "push", "lose"] as Outcome[]).map((o) => (
+                        <button
+                          key={o}
+                          type="button"
+                          onClick={() => revealShowdown(o)}
+                          className="rounded-full bg-gold hover:brightness-110 transition-all py-2 px-6 text-sm font-semibold text-ink ring-1 ring-white/10"
+                        >
+                          {o === "win" ? "Win" : o === "push" ? "Tie" : "Lose"}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
             )}
 
