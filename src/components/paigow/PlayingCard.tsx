@@ -111,8 +111,8 @@ export function PlayingCard({ card, onClick, delayMs = 0, size = "md", highlight
   const box = size === "md" ? "w-20 h-[120px] sm:w-24 sm:h-36" : "w-12 h-[68px]";
   const glyph = size === "md" ? "text-6xl sm:text-7xl" : "text-3xl";
   const pipSize = size === "md" ? "text-[13px] sm:text-[16px]" : "text-[9px]";
-  const indexSize = size === "md" ? "text-[15px] sm:text-[18px]" : "text-[10px]";
-  const indexSuit = size === "md" ? "text-[11px] sm:text-[13px]" : "text-[8px]";
+  const indexSize = size === "md" ? "text-[20px] sm:text-[24px]" : "text-[12px]";
+  const indexSuit = size === "md" ? "text-[14px] sm:text-[16px]" : "text-[9px]";
   const courtName = COURT_NAME[card.rank];
   const courtArt = COURT_ART[card.rank];
   const pips = PIP_LAYOUTS[card.rank];
