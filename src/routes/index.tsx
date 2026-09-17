@@ -82,8 +82,8 @@ interface PlayerCardSpreadProps {
   onCardClick?: ((card: Card) => void) | undefined;
 }
 
-// Casino-style dealer spread: the first card stays fully visible while each
-// following card exposes its inverted lower index at the right edge.
+// Casino-style right-to-left dealer spread from the player's viewpoint: the
+// first card stays visible and every overlapping card exposes half its face.
 function PlayerCardSpread({ cards = [], faceDown = false, onCardClick }: PlayerCardSpreadProps) {
   const count = faceDown ? 7 : cards.length;
 
@@ -98,7 +98,7 @@ function PlayerCardSpread({ cards = [], faceDown = false, onCardClick }: PlayerC
         return (
           <div
             key={card?.id ?? `card-back-${i}`}
-            className={i === 0 ? "relative" : "relative -ml-12 sm:-ml-16"}
+            className={i === 0 ? "relative" : "relative -ml-10 sm:-ml-12"}
             style={{ zIndex: count - i }}
           >
             {faceDown || !card ? (
