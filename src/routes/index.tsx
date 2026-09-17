@@ -76,6 +76,47 @@ const OUTCOME_LABEL: Record<Outcome, string> = {
   push: "Push",
 };
 
+interface PlayerCardSpreadProps {
+  cards?: Card[];
+  faceDown?: boolean;
+  onCardClick?: ((card: Card) => void) | undefined;
+}
+
+// Casino-style dealer spread: the first card stays fully visible while each
+// following card exposes its inverted lower index at the right edge.
+function PlayerCardSpread({ cards = [], faceDown = false, onCardClick }: PlayerCardSpreadProps) {
+  const count = faceDown ? 7 : cards.length;
+
+  return (
+    <div
+      className="flex w-fit max-w-full items-start justify-center py-2 pr-1"
+      role="group"
+      aria-label={faceDown ? "Seven face-down player cards" : "Player cards in casino spread"}
+    >
+      {Array.from({ length: count }, (_, i) => {
+        const card = cards[i];
+        return (
+          <div
+            key={card?.id ?? `card-back-${i}`}
+            className={i === 0 ? "relative" : "relative -ml-12 sm:-ml-16"}
+            style={{ zIndex: count - i }}
+          >
+            {faceDown || !card ? (
+              <CardBack delayMs={50 + i * 70} />
+            ) : (
+              <PlayingCard
+                card={card}
+                delayMs={50 + i * 70}
+                onClick={onCardClick ? () => onCardClick(card) : undefined}
+              />
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 
 function Index() {
   const [mode, setMode] = useState<Mode>("training");
@@ -647,13 +688,13 @@ function Index() {
 
             {!(mode === "game" && speedPhase === "running" && complete) && (
               <>
-                <div className="flex gap-2 sm:gap-3 justify-center flex-wrap min-h-28 sm:min-h-32">
+                <div className="flex justify-center min-h-28 sm:min-h-32">
                   {mode === "game" && speedPhase === "setup" ? (
-                    Array.from({ length: 7 }, (_, i) => (
-                      <CardBack key={i} delayMs={50 + i * 70} />
-                    ))
+                    <PlayerCardSpread faceDown />
                   ) : tray.length === 0 ? (
                     <span className="self-center text-sm text-paper/40">Low Hand picked — High Hand is set</span>
+                  ) : mode === "game" && speedPhase === "running" ? (
+                    <PlayerCardSpread cards={tray} onCardClick={place} />
                   ) : (
                     tray.map((card, i) => (
                       <PlayingCard
