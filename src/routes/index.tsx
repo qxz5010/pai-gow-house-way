@@ -325,9 +325,7 @@ function Index() {
                 Dealer · Face Up
               </span>
               <div className="h-px flex-1 bg-white/10" />
-              <span className="text-xs text-paper/50">
-                W {score.win} · L {score.lose} · P {score.push}
-              </span>
+
             </div>
 
             <div className="rounded-2xl bg-felt-deep/40 ring-1 ring-white/10 p-4">
