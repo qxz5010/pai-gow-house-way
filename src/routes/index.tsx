@@ -278,6 +278,7 @@ function Index() {
                       : elapsedMs > SPEED_LIMIT_MS
                         ? "Over the limit"
                         : "Elapsed"}
+                </p>
               </div>
               <div className="h-10 w-px bg-white/10" />
               <div className="text-sm text-paper/70">
