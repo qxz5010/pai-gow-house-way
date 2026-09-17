@@ -28,14 +28,24 @@ export function PlayingCard({ card, onClick, delayMs = 0, size = "md", highlight
         <span
           className={`absolute top-1.5 left-2 text-xs font-semibold font-card leading-none ${color}`}
         >
-          {joker ? "★" : RANK_LABEL[card.rank]}
+          {joker ? "J" : RANK_LABEL[card.rank]}
         </span>
         <span
           className={`absolute bottom-1.5 right-2 rotate-180 text-xs font-semibold font-card leading-none ${color}`}
         >
-          {joker ? "★" : RANK_LABEL[card.rank]}
+          {joker ? "J" : RANK_LABEL[card.rank]}
         </span>
-        <span className={`${glyph} font-card leading-none ${color}`}>{SUIT_SYMBOL[card.suit]}</span>
+        {joker ? (
+          <span
+            className={`font-card font-bold tracking-[0.2em] text-redsuit ${
+              size === "md" ? "text-sm sm:text-base" : "text-[10px]"
+            } [writing-mode:vertical-rl] rotate-180 leading-none`}
+          >
+            JOKER
+          </span>
+        ) : (
+          <span className={`${glyph} font-card leading-none ${color}`}>{SUIT_SYMBOL[card.suit]}</span>
+        )}
       </button>
     </div>
   );
