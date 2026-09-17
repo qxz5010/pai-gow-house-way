@@ -478,7 +478,7 @@ function Index() {
             </>
             )}
 
-            {(mode === "training" || speedPhase !== "setup") && (
+            {(mode === "training" || dealerReady) && (
             <>
             <div className="flex items-center gap-3 mt-8 mb-6">
               <span className="text-xs font-medium uppercase tracking-[0.18em] text-paper/60">
