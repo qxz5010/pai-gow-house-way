@@ -159,6 +159,17 @@ export function PlayingCard({ card, onClick, delayMs = 0, size = "md", highlight
               {SUIT_SYMBOL[card.suit]}
             </span>
           ))
+        ) : courtName ? (
+          <span className="flex flex-col items-center leading-none">
+            <span className={`${courtGlyph} font-card leading-none ${color}`}>
+              {SUIT_SYMBOL[card.suit]}
+            </span>
+            <span
+              className={`mt-1 font-card font-semibold uppercase tracking-[0.12em] ${courtText} ${color}`}
+            >
+              {courtName}
+            </span>
+          </span>
         ) : (
           <span className={`${glyph} font-card leading-none ${color}`}>{SUIT_SYMBOL[card.suit]}</span>
         )}
