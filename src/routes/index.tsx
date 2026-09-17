@@ -60,6 +60,7 @@ interface SetEntry {
   houseLowName: string;
   rule: string;
   outcome: Outcome;
+  actualOutcome: Outcome;
   atMs: number;
 }
 
@@ -110,14 +111,6 @@ function Index() {
     const id = window.setInterval(() => setNow(Date.now()), 100);
     return () => window.clearInterval(id);
   }, [mode, setStart, setResult]);
-
-  // Speed mode: once two low cards are picked, settle and auto-deal the next hand
-  useEffect(() => {
-    if (mode !== "game" || setStart === null || setResult || showdown) return;
-    if (low.length !== 2) return;
-    const id = window.setTimeout(() => revealShowdown(), 500);
-    return () => window.clearTimeout(id);
-  }, [mode, setStart, setResult, showdown, low]);
 
   const elapsedMs = setResult
     ? setResult.ms
