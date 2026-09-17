@@ -545,6 +545,15 @@ function Index() {
                     Dealer · Your Own Hand
                   </span>
                   <div className="h-px flex-1 bg-white/10" />
+                  {speedPhase === "setup" && (
+                    <button
+                      type="button"
+                      onClick={newDealerHand}
+                      className="rounded-full bg-white/5 hover:bg-white/10 transition-colors py-1.5 px-4 text-xs font-medium text-paper/80 ring-1 ring-white/10"
+                    >
+                      New Dealer Hand
+                    </button>
+                  )}
                 </div>
                 <div className="rounded-2xl bg-felt-deep/40 ring-1 ring-white/10 p-4 grid gap-4 sm:grid-cols-[1.6fr_1fr]">
                   <div>
