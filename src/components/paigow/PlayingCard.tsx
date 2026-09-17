@@ -1,4 +1,5 @@
 import { RANK_LABEL, SUIT_SYMBOL, isRed, type Card } from "@/lib/paigow/engine";
+import jokerImg from "@/assets/joker.png";
 
 interface Props {
   card: Card;
@@ -36,13 +37,12 @@ export function PlayingCard({ card, onClick, delayMs = 0, size = "md", highlight
           {joker ? "J" : RANK_LABEL[card.rank]}
         </span>
         {joker ? (
-          <span
-            className={`font-card font-bold tracking-[0.2em] text-redsuit ${
-              size === "md" ? "text-sm sm:text-base" : "text-[10px]"
-            } [writing-mode:vertical-rl] rotate-180 leading-none`}
-          >
-            JOKER
-          </span>
+          <img
+            src={jokerImg}
+            alt=""
+            loading="lazy"
+            className={size === "md" ? "w-12 sm:w-14 h-auto" : "w-8 h-auto"}
+          />
         ) : (
           <span className={`${glyph} font-card leading-none ${color}`}>{SUIT_SYMBOL[card.suit]}</span>
         )}
