@@ -322,10 +322,6 @@ function finish(high: Card[], low: Card[], rule: string, detail: string, all: Ca
 }
 
 /**
- * Standard-style House Way for Face Up Pai Gow Poker.
- * Returns the recommended split plus the rule that produced it.
- */
-/**
  * Standard-style House Way. The joker is fully wild: we try it as every card
  * left in the deck and keep the strongest resulting split.
  */
