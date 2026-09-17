@@ -74,6 +74,14 @@ function Index() {
     return () => window.clearInterval(id);
   }, [mode, setStart, setResult]);
 
+  // Speed mode: once two low cards are picked, settle and auto-deal the next hand
+  useEffect(() => {
+    if (mode !== "game" || setStart === null || setResult || showdown) return;
+    if (low.length !== 2) return;
+    const id = window.setTimeout(() => revealShowdownRef.current(), 500);
+    return () => window.clearTimeout(id);
+  }, [mode, setStart, setResult, showdown, low]);
+
   const elapsedMs = setResult
     ? setResult.ms
     : setStart === null
