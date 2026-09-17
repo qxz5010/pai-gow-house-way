@@ -130,8 +130,6 @@ export function PlayingCard({ card, onClick, delayMs = 0, size = "md", highlight
   const cornerIndex = (
     <>
       <span className={`${stackClass} top-1 left-1`}>{indexStack}</span>
-      <span className={`${stackClass} top-1 right-1`}>{indexStack}</span>
-      <span className={`${stackClass} bottom-1 left-1 rotate-180`}>{indexStack}</span>
       <span className={`${stackClass} bottom-1 right-1 rotate-180`}>{indexStack}</span>
     </>
   );
