@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { PlayingCard } from "@/components/paigow/PlayingCard";
 import {
   HOUSE_WAY_RULES,
+  cardLabel,
   compareToHouseWay,
   createDeck,
   dealTable,
@@ -44,6 +45,36 @@ function formatClock(ms: number) {
   return `${total.toFixed(1)}s`;
 }
 
+type SetStatus = "correct" | "wrong" | "foul";
+
+interface SetEntry {
+  player: number;
+  status: SetStatus;
+  yourHigh: string;
+  yourLow: string;
+  yourHighName: string;
+  yourLowName: string;
+  houseHigh: string;
+  houseLow: string;
+  houseHighName: string;
+  houseLowName: string;
+  rule: string;
+  outcome: Outcome;
+  atMs: number;
+}
+
+const STATUS_LABEL: Record<SetStatus, string> = {
+  correct: "House Way",
+  wrong: "Not House Way",
+  foul: "Foul split",
+};
+
+const OUTCOME_LABEL: Record<Outcome, string> = {
+  win: "Player won",
+  lose: "Dealer won",
+  push: "Push",
+};
+
 
 function Index() {
   const [mode, setMode] = useState<Mode>("training");
@@ -71,6 +102,7 @@ function Index() {
   const [setResult, setSetResult] = useState<{ ms: number; errors: number; passed: boolean } | null>(
     null,
   );
+  const [setLog, setSetLog] = useState<SetEntry[]>([]);
   const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
@@ -107,6 +139,15 @@ function Index() {
   );
   const house = useMemo(() => (hand.length === 7 ? houseWay(hand) : null), [hand]);
 
+  const setSummary = useMemo(
+    () => ({
+      correct: setLog.filter((e) => e.status === "correct").length,
+      wrong: setLog.filter((e) => e.status === "wrong").length,
+      foul: setLog.filter((e) => e.status === "foul").length,
+    }),
+    [setLog],
+  );
+
   const dealerLowIds = useMemo(() => new Set(dealerLow.map((c) => c.id)), [dealerLow]);
   const dealerTray = dealerOwn.filter((c) => !dealerLowIds.has(c.id));
   const dealerHigh = useMemo(
@@ -141,10 +182,26 @@ function Index() {
     setShowdown(true);
     setScore((prev) => ({ ...prev, [s.outcome]: prev[s.outcome] + 1 }));
 
-    if (mode === "game" && !setResult && setStart !== null) {
+    if (mode === "game" && !setResult && setStart !== null && house) {
       const mistake = !result || !result.legal || !result.same;
       const errors = setErrors + (mistake ? 1 : 0);
       const done = setDone + 1;
+      const entry: SetEntry = {
+        player: done,
+        status: !result || !result.legal ? "foul" : result.same ? "correct" : "wrong",
+        yourHigh: high.map(cardLabel).join(" "),
+        yourLow: low.map(cardLabel).join(" "),
+        yourHighName: evaluate5(high).name,
+        yourLowName: evaluate2(low).name,
+        houseHigh: house.high.map(cardLabel).join(" "),
+        houseLow: house.low.map(cardLabel).join(" "),
+        houseHighName: evaluate5(house.high).name,
+        houseLowName: evaluate2(house.low).name,
+        rule: house.rule,
+        outcome: s.outcome,
+        atMs: Date.now() - setStart,
+      };
+      setSetLog((prev) => [...prev, entry]);
       setSetErrors(errors);
       setSetDone(done);
       if (done >= SPEED_SET_SIZE) {
@@ -218,6 +275,7 @@ function Index() {
     if (!dealerReady) return;
     setSetDone(0);
     setSetErrors(0);
+    setSetLog([]);
     setSetResult(null);
     setSetStart(Date.now());
     setNow(Date.now());
@@ -230,6 +288,7 @@ function Index() {
     setSetResult(null);
     setSetDone(0);
     setSetErrors(0);
+    setSetLog([]);
     setScore({ win: 0, lose: 0, push: 0 });
     newDealerHand();
   }
@@ -241,6 +300,7 @@ function Index() {
     setSetResult(null);
     setSetDone(0);
     setSetErrors(0);
+    setSetLog([]);
     setScore({ win: 0, lose: 0, push: 0 });
     if (next === "game") {
       newDealerHand();
@@ -409,6 +469,78 @@ function Index() {
                         ? "Over the 35-second limit."
                         : "At least one split did not match the House Way."}
                 </p>
+              </div>
+            )}
+
+            {setResult && setLog.length > 0 && (
+              <div className="mb-5 rounded-2xl bg-felt-deep/50 ring-1 ring-white/10 p-4 sm:p-5">
+                <div className="flex flex-wrap items-center gap-3 mb-4">
+                  <p className="text-sm font-semibold uppercase tracking-[0.16em] text-paper/70">
+                    Hand-by-hand Review
+                  </p>
+                  <div className="h-px flex-1 bg-white/10" />
+                  <span className="text-xs text-paper/50">
+                    <span className="font-semibold text-gold">{setSummary.correct}</span> correct ·{" "}
+                    <span className="font-semibold text-paper/80">{setSummary.wrong}</span> wrong ·{" "}
+                    <span className="font-semibold text-ribbon">{setSummary.foul}</span> foul
+                  </span>
+                </div>
+                <ul className="grid gap-2">
+                  {setLog.map((entry) => (
+                    <li
+                      key={entry.player}
+                      className="rounded-xl bg-white/[0.03] ring-1 ring-white/10 p-3"
+                    >
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                        <span className="size-7 shrink-0 rounded-lg bg-ink ring-1 ring-white/15 grid place-items-center text-xs font-semibold text-paper leading-none">
+                          {entry.player}
+                        </span>
+                        <span
+                          className={`text-sm font-semibold ${
+                            entry.status === "correct" ? "text-gold" : "text-ribbon"
+                          }`}
+                        >
+                          {STATUS_LABEL[entry.status]}
+                        </span>
+                        <span className="text-xs text-paper/50">{OUTCOME_LABEL[entry.outcome]}</span>
+                        <span className="ml-auto text-xs text-paper/40 tabular-nums">
+                          {formatClock(entry.atMs)}
+                        </span>
+                      </div>
+                      {entry.status !== "correct" && (
+                        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                          <div>
+                            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-paper/45">
+                              Your Split
+                            </p>
+                            <p className="mt-1 text-sm text-paper/85">
+                              <span className="font-semibold">{entry.yourHighName}</span>{" "}
+                              <span className="font-mono text-xs">{entry.yourHigh}</span>
+                              <span className="text-paper/50"> + </span>
+                              <span className="font-semibold">{entry.yourLowName}</span>{" "}
+                              <span className="font-mono text-xs">{entry.yourLow}</span>
+                            </p>
+                          </div>
+                          <div>
+                            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-gold/80">
+                              House Way
+                            </p>
+                            <p className="mt-1 text-sm text-paper/85">
+                              <span className="font-semibold">{entry.houseHighName}</span>{" "}
+                              <span className="font-mono text-xs">{entry.houseHigh}</span>
+                              <span className="text-paper/50"> + </span>
+                              <span className="font-semibold">{entry.houseLowName}</span>{" "}
+                              <span className="font-mono text-xs">{entry.houseLow}</span>
+                            </p>
+                          </div>
+                          <p className="sm:col-span-2 text-xs text-paper/55 text-pretty">
+                            {entry.rule}
+                          </p>
+                        </div>
+                      )}
+                    </li>
+                  ))}
+                </ul>
               </div>
             )}
 
