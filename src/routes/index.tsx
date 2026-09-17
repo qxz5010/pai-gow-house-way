@@ -96,6 +96,18 @@ function Index() {
     const s = settle(high, low, dealerSplit.high, dealerSplit.low);
     setShowdown(true);
     setScore((prev) => ({ ...prev, [s.outcome]: prev[s.outcome] + 1 }));
+
+    if (mode === "game" && !setResult) {
+      const mistake = !result || !result.legal || !result.same;
+      const errors = setErrors + (mistake ? 1 : 0);
+      const done = setDone + 1;
+      setSetErrors(errors);
+      setSetDone(done);
+      if (done >= SPEED_SET_SIZE) {
+        const ms = setStart === null ? 0 : Date.now() - setStart;
+        setSetResult({ ms, errors, passed: !(ms > SPEED_LIMIT_MS && errors > 0) });
+      }
+    }
   }
 
   function place(card: Card) {
@@ -122,11 +134,30 @@ function Index() {
     setRound((r) => r + 1);
   }
 
+  function startSet() {
+    setSetDone(0);
+    setSetErrors(0);
+    setSetResult(null);
+    setSetStart(Date.now());
+    setNow(Date.now());
+    setScore({ win: 0, lose: 0, push: 0 });
+    deal();
+  }
+
   function switchMode(next: Mode) {
     if (next === mode) return;
     setMode(next);
-    deal();
+    if (next === "game") {
+      startSet();
+    } else {
+      setSetStart(null);
+      setSetResult(null);
+      setSetDone(0);
+      setSetErrors(0);
+      deal();
+    }
   }
+
 
   function useHouseWay() {
     if (showdown || !house) return;
