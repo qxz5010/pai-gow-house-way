@@ -100,9 +100,12 @@ export function PlayingCard({ card, onClick, delayMs = 0, size = "md", highlight
   const color = joker || isRed(card) ? "text-redsuit" : "text-blacksuit";
   const box = size === "md" ? "w-20 h-[120px] sm:w-24 sm:h-36" : "w-12 h-[68px]";
   const glyph = size === "md" ? "text-3xl sm:text-5xl" : "text-2xl";
+  const courtGlyph = size === "md" ? "text-2xl sm:text-3xl" : "text-lg";
+  const courtText = size === "md" ? "text-[9px] sm:text-[11px]" : "text-[6px]";
   const pipSize = size === "md" ? "text-[9px] sm:text-[11px]" : "text-[7px]";
-  const indexSize = size === "md" ? "text-[11px] sm:text-xs" : "text-[8px]";
-  const indexSuit = size === "md" ? "text-[9px] sm:text-[10px]" : "text-[7px]";
+  const indexSize = size === "md" ? "text-[14px] sm:text-[16px]" : "text-[10px]";
+  const indexSuit = size === "md" ? "text-[11px] sm:text-[12px]" : "text-[8px]";
+  const courtName = COURT_NAME[card.rank];
   const pips = PIP_LAYOUTS[card.rank];
   const cornerIndex = (
     <>
