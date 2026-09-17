@@ -78,7 +78,7 @@ function Index() {
   useEffect(() => {
     if (mode !== "game" || setStart === null || setResult || showdown) return;
     if (low.length !== 2) return;
-    const id = window.setTimeout(() => revealShowdownRef.current(), 500);
+    const id = window.setTimeout(() => revealShowdown(), 500);
     return () => window.clearTimeout(id);
   }, [mode, setStart, setResult, showdown, low]);
 
