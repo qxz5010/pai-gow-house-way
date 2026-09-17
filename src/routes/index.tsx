@@ -317,7 +317,7 @@ function Index() {
             <p className="mt-4 text-base text-paper/70 text-pretty max-w-[56ch]">
               {mode === "training"
                 ? "Only your seven cards are on the table. Split them into a five-card high hand and a two-card low hand, then check your answer against the official House Way, rule by rule."
-                : "The dealer’s seven cards are face up. Set your own two hands, then compare with the dealer to see whether you win, lose, or push — plus the House Way behind every split."}
+                : "You are the dealer. Set your own hand first, then the clock starts: split seven player hands by the House Way, one after another, and see how each one compares with your hand."}
             </p>
           </div>
         </section>
