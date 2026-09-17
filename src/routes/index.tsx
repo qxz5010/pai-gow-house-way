@@ -102,6 +102,7 @@ function Index() {
   const [setResult, setSetResult] = useState<{ ms: number; errors: number; passed: boolean } | null>(
     null,
   );
+  const [setLog, setSetLog] = useState<SetEntry[]>([]);
   const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
@@ -137,6 +138,15 @@ function Index() {
     [hand, lowIds, low.length],
   );
   const house = useMemo(() => (hand.length === 7 ? houseWay(hand) : null), [hand]);
+
+  const setSummary = useMemo(
+    () => ({
+      correct: setLog.filter((e) => e.status === "correct").length,
+      wrong: setLog.filter((e) => e.status === "wrong").length,
+      foul: setLog.filter((e) => e.status === "foul").length,
+    }),
+    [setLog],
+  );
 
   const dealerLowIds = useMemo(() => new Set(dealerLow.map((c) => c.id)), [dealerLow]);
   const dealerTray = dealerOwn.filter((c) => !dealerLowIds.has(c.id));
