@@ -472,6 +472,78 @@ function Index() {
               </div>
             )}
 
+            {setResult && setLog.length > 0 && (
+              <div className="mb-5 rounded-2xl bg-felt-deep/50 ring-1 ring-white/10 p-4 sm:p-5">
+                <div className="flex flex-wrap items-center gap-3 mb-4">
+                  <p className="text-sm font-semibold uppercase tracking-[0.16em] text-paper/70">
+                    Hand-by-hand Review
+                  </p>
+                  <div className="h-px flex-1 bg-white/10" />
+                  <span className="text-xs text-paper/50">
+                    <span className="font-semibold text-gold">{setSummary.correct}</span> correct ·{" "}
+                    <span className="font-semibold text-paper/80">{setSummary.wrong}</span> wrong ·{" "}
+                    <span className="font-semibold text-ribbon">{setSummary.foul}</span> foul
+                  </span>
+                </div>
+                <ul className="grid gap-2">
+                  {setLog.map((entry) => (
+                    <li
+                      key={entry.player}
+                      className="rounded-xl bg-white/[0.03] ring-1 ring-white/10 p-3"
+                    >
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                        <span className="size-7 shrink-0 rounded-lg bg-ink ring-1 ring-white/15 grid place-items-center text-xs font-semibold text-paper leading-none">
+                          {entry.player}
+                        </span>
+                        <span
+                          className={`text-sm font-semibold ${
+                            entry.status === "correct" ? "text-gold" : "text-ribbon"
+                          }`}
+                        >
+                          {STATUS_LABEL[entry.status]}
+                        </span>
+                        <span className="text-xs text-paper/50">{OUTCOME_LABEL[entry.outcome]}</span>
+                        <span className="ml-auto text-xs text-paper/40 tabular-nums">
+                          {formatClock(entry.atMs)}
+                        </span>
+                      </div>
+                      {entry.status !== "correct" && (
+                        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                          <div>
+                            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-paper/45">
+                              Your Split
+                            </p>
+                            <p className="mt-1 text-sm text-paper/85">
+                              <span className="font-semibold">{entry.yourHighName}</span>{" "}
+                              <span className="font-mono text-xs">{entry.yourHigh}</span>
+                              <span className="text-paper/50"> + </span>
+                              <span className="font-semibold">{entry.yourLowName}</span>{" "}
+                              <span className="font-mono text-xs">{entry.yourLow}</span>
+                            </p>
+                          </div>
+                          <div>
+                            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-gold/80">
+                              House Way
+                            </p>
+                            <p className="mt-1 text-sm text-paper/85">
+                              <span className="font-semibold">{entry.houseHighName}</span>{" "}
+                              <span className="font-mono text-xs">{entry.houseHigh}</span>
+                              <span className="text-paper/50"> + </span>
+                              <span className="font-semibold">{entry.houseLowName}</span>{" "}
+                              <span className="font-mono text-xs">{entry.houseLow}</span>
+                            </p>
+                          </div>
+                          <p className="sm:col-span-2 text-xs text-paper/55 text-pretty">
+                            {entry.rule}
+                          </p>
+                        </div>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
             {speedPhase === "setup" && !dealerReady && (
               <div>
                 <div className="flex items-center gap-3 mb-5">
