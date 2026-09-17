@@ -292,7 +292,7 @@ function Index() {
                 onClick={startSet}
                 className="ml-auto rounded-full bg-white/5 hover:bg-white/10 transition-colors py-2 px-4 text-sm font-medium text-paper/80 ring-1 ring-white/10"
               >
-                {setResult ? "Start New Set" : "Restart Set"}
+                {setResult ? "Start New Set" : setStart === null ? "Start Set" : "Restart Set"}
               </button>
               <span className="text-xs text-paper/50">
                 W {score.win} · L {score.lose} · P {score.push}
