@@ -424,13 +424,18 @@ function Index() {
               {mode === "game" && (
                 <button
                   type="button"
-                  onClick={revealShowdown}
-                  disabled={!complete || showdown}
+                  onClick={showdown ? (setResult ? startSet : deal) : revealShowdown}
+                  disabled={!complete && !showdown}
                   className="rounded-full bg-gold hover:brightness-110 disabled:opacity-40 disabled:hover:brightness-100 transition-all py-3 px-6 text-base font-semibold text-ink ring-1 ring-white/10"
                 >
-                  {showdown ? "Hand Settled" : "Compare With Dealer"}
+                  {showdown
+                    ? setResult
+                      ? "Start New Set"
+                      : "Next Hand"
+                    : "Compare With Dealer"}
                 </button>
               )}
+
               <button
                 type="button"
                 onClick={() => setShowHouse(true)}
