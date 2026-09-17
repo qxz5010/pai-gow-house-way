@@ -50,6 +50,29 @@ function Index() {
   const [showdown, setShowdown] = useState(false);
   const [score, setScore] = useState({ win: 0, lose: 0, push: 0 });
 
+  // Speed mode: timed set of SPEED_SET_SIZE hands within SPEED_LIMIT_MS
+  const [setStart, setSetStart] = useState<number | null>(null);
+  const [setDone, setSetDone] = useState(0);
+  const [setErrors, setSetErrors] = useState(0);
+  const [setResult, setSetResult] = useState<{ ms: number; errors: number; passed: boolean } | null>(
+    null,
+  );
+  const [now, setNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    if (mode !== "game" || setStart === null || setResult) return;
+    const id = window.setInterval(() => setNow(Date.now()), 100);
+    return () => window.clearInterval(id);
+  }, [mode, setStart, setResult]);
+
+  const elapsedMs = setResult
+    ? setResult.ms
+    : setStart === null
+      ? 0
+      : Math.max(0, now - setStart);
+  const remainingMs = Math.max(0, SPEED_LIMIT_MS - elapsedMs);
+
+
   const lowIds = useMemo(() => new Set(low.map((c) => c.id)), [low]);
   const tray = hand.filter((c) => !lowIds.has(c.id));
   const high = useMemo(
