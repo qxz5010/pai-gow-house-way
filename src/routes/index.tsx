@@ -182,10 +182,26 @@ function Index() {
     setShowdown(true);
     setScore((prev) => ({ ...prev, [s.outcome]: prev[s.outcome] + 1 }));
 
-    if (mode === "game" && !setResult && setStart !== null) {
+    if (mode === "game" && !setResult && setStart !== null && house) {
       const mistake = !result || !result.legal || !result.same;
       const errors = setErrors + (mistake ? 1 : 0);
       const done = setDone + 1;
+      const entry: SetEntry = {
+        player: done,
+        status: !result || !result.legal ? "foul" : result.same ? "correct" : "wrong",
+        yourHigh: high.map(cardLabel).join(" "),
+        yourLow: low.map(cardLabel).join(" "),
+        yourHighName: evaluate5(high).name,
+        yourLowName: evaluate2(low).name,
+        houseHigh: house.high.map(cardLabel).join(" "),
+        houseLow: house.low.map(cardLabel).join(" "),
+        houseHighName: evaluate5(house.high).name,
+        houseLowName: evaluate2(house.low).name,
+        rule: house.rule,
+        outcome: s.outcome,
+        atMs: Date.now() - setStart,
+      };
+      setSetLog((prev) => [...prev, entry]);
       setSetErrors(errors);
       setSetDone(done);
       if (done >= SPEED_SET_SIZE) {
@@ -259,6 +275,7 @@ function Index() {
     if (!dealerReady) return;
     setSetDone(0);
     setSetErrors(0);
+    setSetLog([]);
     setSetResult(null);
     setSetStart(Date.now());
     setNow(Date.now());
@@ -271,6 +288,7 @@ function Index() {
     setSetResult(null);
     setSetDone(0);
     setSetErrors(0);
+    setSetLog([]);
     setScore({ win: 0, lose: 0, push: 0 });
     newDealerHand();
   }
@@ -282,6 +300,7 @@ function Index() {
     setSetResult(null);
     setSetDone(0);
     setSetErrors(0);
+    setSetLog([]);
     setScore({ win: 0, lose: 0, push: 0 });
     if (next === "game") {
       newDealerHand();
