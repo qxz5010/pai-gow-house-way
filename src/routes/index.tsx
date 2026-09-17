@@ -59,7 +59,11 @@ function Index() {
   const [showdown, setShowdown] = useState(false);
   const [score, setScore] = useState({ win: 0, lose: 0, push: 0 });
 
-  // Speed mode: timed set of SPEED_SET_SIZE hands within SPEED_LIMIT_MS
+  // Speed mode: the trainee is the dealer. Own hand is set before the clock starts.
+  const [dealerOwn, setDealerOwn] = useState<Card[]>([]);
+  const [dealerLow, setDealerLow] = useState<Card[]>([]);
+
+  // Speed mode: timed set of SPEED_SET_SIZE player hands
   const [setStart, setSetStart] = useState<number | null>(null);
   const [setDone, setSetDone] = useState(0);
   const [setErrors, setSetErrors] = useState(0);
@@ -87,8 +91,12 @@ function Index() {
     : setStart === null
       ? 0
       : Math.max(0, now - setStart);
-  
 
+  const speedPhase: "setup" | "running" | "done" = setResult
+    ? "done"
+    : setStart === null
+      ? "setup"
+      : "running";
 
   const lowIds = useMemo(() => new Set(low.map((c) => c.id)), [low]);
   const tray = hand.filter((c) => !lowIds.has(c.id));
@@ -97,10 +105,28 @@ function Index() {
     [hand, lowIds, low.length],
   );
   const house = useMemo(() => (hand.length === 7 ? houseWay(hand) : null), [hand]);
-  const dealerSplit = useMemo(
-    () => (table ? houseWay(table.dealer) : null),
-    [table],
+
+  const dealerLowIds = useMemo(() => new Set(dealerLow.map((c) => c.id)), [dealerLow]);
+  const dealerTray = dealerOwn.filter((c) => !dealerLowIds.has(c.id));
+  const dealerHigh = useMemo(
+    () => (dealerLow.length === 2 ? dealerOwn.filter((c) => !dealerLowIds.has(c.id)) : []),
+    [dealerOwn, dealerLowIds, dealerLow.length],
   );
+  const dealerOwnHouse = useMemo(
+    () => (dealerOwn.length === 7 ? houseWay(dealerOwn) : null),
+    [dealerOwn],
+  );
+  const dealerReady = dealerLow.length === 2 && dealerHigh.length === 5;
+
+  const dealerSplit =
+    mode === "game"
+      ? dealerReady
+        ? { high: dealerHigh, low: dealerLow }
+        : null
+      : table
+        ? houseWay(table.dealer)
+        : null;
+
   const complete = low.length === 2 && high.length === 5;
   const result = complete && house ? compareToHouseWay(high, low, house) : null;
   const settlement =
@@ -141,6 +167,18 @@ function Index() {
     setLow((prev) => prev.filter((c) => c.id !== card.id));
   }
 
+  function placeDealer(card: Card) {
+    if (speedPhase !== "setup") return;
+    if (dealerLow.length < 2) {
+      setDealerLow((prev) => [...prev, card].sort((a, b) => effRank(b) - effRank(a)));
+    }
+  }
+
+  function removeDealer(card: Card) {
+    if (speedPhase !== "setup") return;
+    setDealerLow((prev) => prev.filter((c) => c.id !== card.id));
+  }
+
   function reset() {
     setLow([]);
     setShowHouse(false);
@@ -153,7 +191,16 @@ function Index() {
     setRound((r) => r + 1);
   }
 
+  function newDealerHand() {
+    const t = dealTable();
+    setDealerOwn(t.dealer);
+    setDealerLow([]);
+    setTable(t);
+    reset();
+  }
+
   function startSet() {
+    if (!dealerReady) return;
     setSetDone(0);
     setSetErrors(0);
     setSetResult(null);
@@ -163,25 +210,29 @@ function Index() {
     deal();
   }
 
+  function newSet() {
+    setSetStart(null);
+    setSetResult(null);
+    setSetDone(0);
+    setSetErrors(0);
+    setScore({ win: 0, lose: 0, push: 0 });
+    newDealerHand();
+  }
+
   function switchMode(next: Mode) {
     if (next === mode) return;
     setMode(next);
+    setSetStart(null);
+    setSetResult(null);
+    setSetDone(0);
+    setSetErrors(0);
+    setScore({ win: 0, lose: 0, push: 0 });
     if (next === "game") {
-      setSetStart(null);
-      setSetResult(null);
-      setSetDone(0);
-      setSetErrors(0);
-      setScore({ win: 0, lose: 0, push: 0 });
-      deal();
+      newDealerHand();
     } else {
-      setSetStart(null);
-      setSetResult(null);
-      setSetDone(0);
-      setSetErrors(0);
       deal();
     }
   }
-
 
   function useHouseWay() {
     if (showdown || !house) return;
@@ -189,7 +240,7 @@ function Index() {
     setShowHouse(true);
   }
 
-  if (!table || !house || !dealerSplit) {
+  if (!table || !house) {
     return (
       <div className="page-shell min-h-screen text-paper font-sans antialiased grid place-items-center">
         <p className="text-sm text-paper/60 tracking-wide">Shuffling the deck…</p>
