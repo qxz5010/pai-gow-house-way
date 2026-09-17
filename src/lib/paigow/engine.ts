@@ -387,9 +387,7 @@ export function houseWay(cards: Card[]): Split {
     const rest = singles.slice(1);
     const lowPair = jokerPairRank > pairRank ? pair : jokerPair;
     const highPair = jokerPairRank > pairRank ? jokerPair : pair;
-    const highFill =
-      jokerPairRank > pairRank ? rest : [...rest, ...[]];
-    const high = [...highPair, ...highFill.slice(0, 3)];
+    const high = [...highPair, ...rest.slice(0, 3)];
     const low = lowPair;
     if (high.length === 5 && low.length === 2 && isLegalSplit(high, low)) {
       return {
