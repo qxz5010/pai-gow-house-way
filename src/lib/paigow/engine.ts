@@ -325,9 +325,48 @@ function finish(high: Card[], low: Card[], rule: string, detail: string, all: Ca
  * Standard-style House Way for Face Up Pai Gow Poker.
  * Returns the recommended split plus the rule that produced it.
  */
+/**
+ * Standard-style House Way. The joker is fully wild: we try it as every card
+ * left in the deck and keep the strongest resulting split.
+ */
 export function houseWay(cards: Card[]): Split {
+  const jokerIndex = cards.findIndex((c) => c.suit === "j");
+  if (jokerIndex === -1) return houseWayPlain(cards);
+
+  const joker = cards[jokerIndex]!;
+  const others = cards.filter((_, i) => i !== jokerIndex);
+  const deck = createDeck().filter(
+    (c) => c.suit !== "j" && !others.some((o) => o.id === c.id),
+  );
+  let best: { split: Split; h: HandValue; l: HandValue } | null = null;
+  for (const sub of deck) {
+    const raw = houseWayPlain([...others, sub]);
+    const swap = (list: Card[]) => list.map((c) => (c.id === sub.id ? joker : c));
+    const split: Split = { ...raw, high: swap(raw.high), low: swap(raw.low) };
+    if (!isLegalSplit(split.high, split.low)) continue;
+    const h = evaluate5(split.high);
+    const l = evaluate2(split.low);
+    const hDiff = best ? compareValue(h, best.h) : 1;
+    if (!best || hDiff > 0 || (hDiff === 0 && compareValue(l, best.l) > 0)) {
+      best = { split, h, l };
+    }
+  }
+  if (best) return best.split;
+  const fb = bestLegal(cards);
+  return {
+    high: [...fb.high].sort(byRankDesc),
+    low: [...fb.low].sort(byRankDesc),
+    rule: "Best legal split",
+    detail:
+      "The joker plays as any card here, so the split maximizes the low hand while keeping the high hand at least as strong.",
+  };
+}
+
+function houseWayPlain(cards: Card[]): Split {
   const a = analyze(cards);
   const s = a.sorted;
+
+
 
   // 五条 A（含鬼牌）
   if (a.quints.length) {
