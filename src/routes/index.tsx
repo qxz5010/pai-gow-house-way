@@ -5,6 +5,7 @@ import { PlayingCard } from "@/components/paigow/PlayingCard";
 import {
   HOUSE_WAY_RULES,
   compareToHouseWay,
+  createDeck,
   dealTable,
   effRank,
   evaluate2,
@@ -59,7 +60,11 @@ function Index() {
   const [showdown, setShowdown] = useState(false);
   const [score, setScore] = useState({ win: 0, lose: 0, push: 0 });
 
-  // Speed mode: timed set of SPEED_SET_SIZE hands within SPEED_LIMIT_MS
+  // Speed mode: the trainee is the dealer. Own hand is set before the clock starts.
+  const [dealerOwn, setDealerOwn] = useState<Card[]>([]);
+  const [dealerLow, setDealerLow] = useState<Card[]>([]);
+
+  // Speed mode: timed set of SPEED_SET_SIZE player hands
   const [setStart, setSetStart] = useState<number | null>(null);
   const [setDone, setSetDone] = useState(0);
   const [setErrors, setSetErrors] = useState(0);
@@ -87,8 +92,12 @@ function Index() {
     : setStart === null
       ? 0
       : Math.max(0, now - setStart);
-  
 
+  const speedPhase: "setup" | "running" | "done" = setResult
+    ? "done"
+    : setStart === null
+      ? "setup"
+      : "running";
 
   const lowIds = useMemo(() => new Set(low.map((c) => c.id)), [low]);
   const tray = hand.filter((c) => !lowIds.has(c.id));
@@ -97,10 +106,28 @@ function Index() {
     [hand, lowIds, low.length],
   );
   const house = useMemo(() => (hand.length === 7 ? houseWay(hand) : null), [hand]);
-  const dealerSplit = useMemo(
-    () => (table ? houseWay(table.dealer) : null),
-    [table],
+
+  const dealerLowIds = useMemo(() => new Set(dealerLow.map((c) => c.id)), [dealerLow]);
+  const dealerTray = dealerOwn.filter((c) => !dealerLowIds.has(c.id));
+  const dealerHigh = useMemo(
+    () => (dealerLow.length === 2 ? dealerOwn.filter((c) => !dealerLowIds.has(c.id)) : []),
+    [dealerOwn, dealerLowIds, dealerLow.length],
   );
+  const dealerOwnHouse = useMemo(
+    () => (dealerOwn.length === 7 ? houseWay(dealerOwn) : null),
+    [dealerOwn],
+  );
+  const dealerReady = dealerLow.length === 2 && dealerHigh.length === 5;
+
+  const dealerSplit =
+    mode === "game"
+      ? dealerReady
+        ? { high: dealerHigh, low: dealerLow }
+        : null
+      : table
+        ? houseWay(table.dealer)
+        : null;
+
   const complete = low.length === 2 && high.length === 5;
   const result = complete && house ? compareToHouseWay(high, low, house) : null;
   const settlement =
@@ -141,6 +168,18 @@ function Index() {
     setLow((prev) => prev.filter((c) => c.id !== card.id));
   }
 
+  function placeDealer(card: Card) {
+    if (speedPhase !== "setup") return;
+    if (dealerLow.length < 2) {
+      setDealerLow((prev) => [...prev, card].sort((a, b) => effRank(b) - effRank(a)));
+    }
+  }
+
+  function removeDealer(card: Card) {
+    if (speedPhase !== "setup") return;
+    setDealerLow((prev) => prev.filter((c) => c.id !== card.id));
+  }
+
   function reset() {
     setLow([]);
     setShowHouse(false);
@@ -149,11 +188,33 @@ function Index() {
 
   function deal() {
     reset();
-    setTable(dealTable());
+    if (mode === "game" && dealerOwn.length === 7) {
+      const used = new Set(dealerOwn.map((c) => c.id));
+      const rest = createDeck().filter((c) => !used.has(c.id));
+      for (let i = rest.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const a = rest[i]!;
+        rest[i] = rest[j]!;
+        rest[j] = a;
+      }
+      const player = rest.slice(0, 7).sort((a, b) => effRank(b) - effRank(a));
+      setTable({ player, dealer: dealerOwn });
+    } else {
+      setTable(dealTable());
+    }
     setRound((r) => r + 1);
   }
 
+  function newDealerHand() {
+    const t = dealTable();
+    setDealerOwn(t.dealer);
+    setDealerLow([]);
+    setTable(t);
+    reset();
+  }
+
   function startSet() {
+    if (!dealerReady) return;
     setSetDone(0);
     setSetErrors(0);
     setSetResult(null);
@@ -163,25 +224,29 @@ function Index() {
     deal();
   }
 
+  function newSet() {
+    setSetStart(null);
+    setSetResult(null);
+    setSetDone(0);
+    setSetErrors(0);
+    setScore({ win: 0, lose: 0, push: 0 });
+    newDealerHand();
+  }
+
   function switchMode(next: Mode) {
     if (next === mode) return;
     setMode(next);
+    setSetStart(null);
+    setSetResult(null);
+    setSetDone(0);
+    setSetErrors(0);
+    setScore({ win: 0, lose: 0, push: 0 });
     if (next === "game") {
-      setSetStart(null);
-      setSetResult(null);
-      setSetDone(0);
-      setSetErrors(0);
-      setScore({ win: 0, lose: 0, push: 0 });
-      deal();
+      newDealerHand();
     } else {
-      setSetStart(null);
-      setSetResult(null);
-      setSetDone(0);
-      setSetErrors(0);
       deal();
     }
   }
-
 
   function useHouseWay() {
     if (showdown || !house) return;
@@ -189,7 +254,7 @@ function Index() {
     setShowHouse(true);
   }
 
-  if (!table || !house || !dealerSplit) {
+  if (!table || !house) {
     return (
       <div className="page-shell min-h-screen text-paper font-sans antialiased grid place-items-center">
         <p className="text-sm text-paper/60 tracking-wide">Shuffling the deck…</p>
@@ -252,7 +317,7 @@ function Index() {
             <p className="mt-4 text-base text-paper/70 text-pretty max-w-[56ch]">
               {mode === "training"
                 ? "Only your seven cards are on the table. Split them into a five-card high hand and a two-card low hand, then check your answer against the official House Way, rule by rule."
-                : "The dealer’s seven cards are face up. Set your own two hands, then compare with the dealer to see whether you win, lose, or push — plus the House Way behind every split."}
+                : "You are the dealer. Set your own hand first, then the clock starts: split seven player hands by the House Way, one after another, and see how each one compares with your hand."}
             </p>
           </div>
         </section>
@@ -265,7 +330,7 @@ function Index() {
             <div className="mb-5 rounded-2xl bg-felt-deep/50 ring-1 ring-white/10 p-4 flex flex-wrap items-center gap-4">
               <div>
                 <p className="text-xs font-semibold uppercase tracking-[0.16em] text-paper/50">
-                  Timed Set · {SPEED_SET_SIZE} Hands in {SPEED_LIMIT_MS / 1000}s
+                  Timed Set · {SPEED_SET_SIZE} Players in {SPEED_LIMIT_MS / 1000}s
                 </p>
                 <p
                   className={`font-card text-4xl font-semibold leading-none tabular-nums ${
@@ -283,8 +348,10 @@ function Index() {
                 <p className="mt-1 text-xs text-paper/45">
                   {setResult
                     ? "Total time"
-                    : setStart === null
-                      ? "Press Start Set to begin"
+                    : speedPhase === "setup"
+                      ? dealerReady
+                        ? "Press Start Set to begin"
+                        : "Set your own hand first"
                       : elapsedMs > SPEED_LIMIT_MS
                         ? "Over the limit"
                         : "Elapsed"}
@@ -293,7 +360,7 @@ function Index() {
               <div className="h-10 w-px bg-white/10" />
               <div className="text-sm text-paper/70">
                 <p>
-                  Hand{" "}
+                  Player{" "}
                   <span className="font-semibold text-gold">
                     {Math.min(setDone + (setResult ? 0 : 1), SPEED_SET_SIZE)}
                   </span>{" "}
@@ -305,10 +372,11 @@ function Index() {
               </div>
               <button
                 type="button"
-                onClick={startSet}
-                className="ml-auto rounded-full bg-white/5 hover:bg-white/10 transition-colors py-2 px-4 text-sm font-medium text-paper/80 ring-1 ring-white/10"
+                onClick={speedPhase === "setup" ? startSet : newSet}
+                disabled={speedPhase === "setup" && !dealerReady}
+                className="ml-auto rounded-full bg-white/5 hover:bg-white/10 disabled:opacity-40 transition-colors py-2 px-4 text-sm font-medium text-paper/80 ring-1 ring-white/10"
               >
-                {setResult ? "Start New Set" : setStart === null ? "Start Set" : "Restart Set"}
+                {speedPhase === "setup" ? "Start Set" : "New Set"}
               </button>
               <span className="text-xs text-paper/50">
                 W {score.win} · L {score.lose} · P {score.push}
@@ -329,7 +397,7 @@ function Index() {
                   {setResult.passed ? "Set passed." : "Set not passed."}
                 </p>
                 <p className="mt-2 text-sm text-paper/70 max-w-[70ch] text-pretty">
-                  {SPEED_SET_SIZE} hands in {formatClock(setResult.ms)} with {setResult.errors}{" "}
+                  {SPEED_SET_SIZE} players in {formatClock(setResult.ms)} with {setResult.errors}{" "}
                   House Way {setResult.errors === 1 ? "miss" : "misses"}.{" "}
                   {setResult.passed
                     ? setResult.ms > SPEED_LIMIT_MS
@@ -340,18 +408,140 @@ function Index() {
               </div>
             )}
 
+            {speedPhase === "setup" && (
+              <div>
+                <div className="flex items-center gap-3 mb-5">
+                  <span className="text-xs font-medium uppercase tracking-[0.18em] text-paper/60">
+                    Step 1 · Set Your Own Dealer Hand
+                  </span>
+                  <div className="h-px flex-1 bg-white/10" />
+                  <button
+                    type="button"
+                    onClick={newDealerHand}
+                    className="rounded-full bg-white/5 hover:bg-white/10 transition-colors py-1.5 px-4 text-xs font-medium text-paper/80 ring-1 ring-white/10"
+                  >
+                    New Dealer Hand
+                  </button>
+                </div>
 
-            <div className="flex items-center gap-3 mb-5">
+                <div className="flex gap-2 sm:gap-3 justify-center flex-wrap min-h-28 sm:min-h-32">
+                  {dealerTray.length === 0 ? (
+                    <span className="self-center text-sm text-paper/40">
+                      Dealer hand is set — press Start Set
+                    </span>
+                  ) : (
+                    dealerTray.map((card, i) => (
+                      <PlayingCard
+                        key={card.id}
+                        card={card}
+                        delayMs={40 + i * 50}
+                        onClick={() => placeDealer(card)}
+                      />
+                    ))
+                  )}
+                </div>
+
+                <p className="mt-5 text-xs text-paper/50">
+                  Pick two cards for your dealer Low Hand — the clock only starts once your own hand
+                  is set. Click a card in the Low Hand to take it back.
+                </p>
+
+                <div className="mt-5 grid grid-cols-1 md:grid-cols-2 gap-5">
+                  <HandZone
+                    badge="5"
+                    badgeClass="bg-ribbon"
+                    title="Dealer High Hand · Five Cards"
+                    empty="Filled automatically once you pick your Low Hand"
+                    cards={dealerHigh}
+                    valueName={dealerHigh.length === 5 ? evaluate5(dealerHigh).name : undefined}
+                  />
+                  <HandZone
+                    badge="2"
+                    badgeClass="bg-ink ring-1 ring-white/15"
+                    title="Dealer Low Hand · Two Cards"
+                    empty="Pick two cards"
+                    cards={dealerLow}
+                    valueName={dealerLow.length === 2 ? evaluate2(dealerLow).name : undefined}
+                    onCardClick={(card) => removeDealer(card)}
+                  />
+                </div>
+
+                {dealerOwnHouse && (
+                  <p className="mt-4 text-xs text-paper/45 max-w-[70ch] text-pretty">
+                    House Way for your own hand: {dealerOwnHouse.rule}
+                  </p>
+                )}
+              </div>
+            )}
+            </>
+            )}
+
+            {(mode === "training" || speedPhase !== "setup") && (
+            <>
+            <div className="flex items-center gap-3 mt-8 mb-6">
               <span className="text-xs font-medium uppercase tracking-[0.18em] text-paper/60">
-                Dealer · Face Up
+                {mode === "game" ? "Player Hand · Face Up" : "Your Deal Tray"}
               </span>
               <div className="h-px flex-1 bg-white/10" />
-
+              <span className="text-sm font-semibold text-gold">
+                {mode === "game"
+                  ? `Player ${Math.min(setDone + (setResult ? 0 : 1), SPEED_SET_SIZE)}`
+                  : `Round ${round}`}
+              </span>
             </div>
 
-            <div className="rounded-2xl bg-felt-deep/40 ring-1 ring-white/10 p-4">
-              {showdown ? (
-                <div className="grid gap-4 sm:grid-cols-[1.6fr_1fr]">
+
+            <div className="flex gap-2 sm:gap-3 justify-center flex-wrap min-h-28 sm:min-h-32">
+              {tray.length === 0 ? (
+                 <span className="self-center text-sm text-paper/40">Low Hand picked — High Hand is set</span>
+              ) : (
+                tray.map((card, i) => (
+                  <PlayingCard
+                    key={card.id}
+                    card={card}
+                    delayMs={50 + i * 70}
+                    onClick={() => place(card)}
+                  />
+                ))
+              )}
+            </div>
+
+            <div className="mt-6 flex items-center gap-2">
+              <span className="text-xs text-paper/50">
+                Pick two cards for the Low Hand — the other five form the High Hand automatically.
+              </span>
+              <span className="text-xs text-paper/40">Click a card in the Low Hand to take it back</span>
+            </div>
+
+            <div className="mt-6 grid grid-cols-1 md:grid-cols-2 gap-5">
+              <HandZone
+                badge="5"
+                badgeClass="bg-ribbon"
+                title={mode === "game" ? "Player High Hand · Five Cards" : "High Hand · Five Cards"}
+                empty="Filled automatically once you pick the Low Hand"
+                cards={high}
+                valueName={high.length === 5 ? evaluate5(high).name : undefined}
+              />
+              <HandZone
+                badge="2"
+                badgeClass="bg-ink ring-1 ring-white/15"
+                title={mode === "game" ? "Player Low Hand · Two Cards" : "Low Hand · Two Cards"}
+                empty="Pick two cards"
+                cards={low}
+                valueName={low.length === 2 ? evaluate2(low).name : undefined}
+                onCardClick={(card) => remove(card)}
+              />
+            </div>
+
+            {mode === "game" && dealerSplit && (
+              <>
+                <div className="flex items-center gap-3 mt-8 mb-4">
+                  <span className="text-xs font-medium uppercase tracking-[0.18em] text-gold">
+                    Dealer · Your Own Hand
+                  </span>
+                  <div className="h-px flex-1 bg-white/10" />
+                </div>
+                <div className="rounded-2xl bg-felt-deep/40 ring-1 ring-white/10 p-4 grid gap-4 sm:grid-cols-[1.6fr_1fr]">
                   <div>
                     <p className="text-xs font-semibold uppercase tracking-[0.16em] text-paper/50">
                       Dealer High · {evaluate5(dealerSplit.high).name}
@@ -373,86 +563,21 @@ function Index() {
                     </div>
                   </div>
                 </div>
-              ) : (
-                <>
-                  <div className="flex gap-2 justify-center flex-wrap">
-                    {table.dealer.map((card, i) => (
-                      <PlayingCard key={card.id} card={card} size="sm" delayMs={40 + i * 50} />
-                    ))}
-                  </div>
-                  <p className="mt-3 text-center text-xs text-paper/45">
-                    The dealer’s seven cards are face up. The dealer always splits by the House Way —
-                    revealed at showdown.
-                  </p>
-                </>
-              )}
-            </div>
-            </>
+              </>
             )}
-
-            <div className="flex items-center gap-3 mt-8 mb-6">
-              <span className="text-xs font-medium uppercase tracking-[0.18em] text-paper/60">
-                Your Deal Tray
-              </span>
-              <div className="h-px flex-1 bg-white/10" />
-              <span className="text-sm font-semibold text-gold">Round {round}</span>
-            </div>
-
-
-            <div className="flex gap-2 sm:gap-3 justify-center flex-wrap min-h-28 sm:min-h-32">
-              {tray.length === 0 ? (
-                 <span className="self-center text-sm text-paper/40">Low Hand picked — your High Hand is set</span>
-              ) : (
-                tray.map((card, i) => (
-                  <PlayingCard
-                    key={card.id}
-                    card={card}
-                    delayMs={50 + i * 70}
-                    onClick={() => place(card)}
-                  />
-                ))
-              )}
-            </div>
-
-            <div className="mt-6 flex items-center gap-2">
-              <span className="text-xs text-paper/50">
-                Pick two cards for your Low Hand — the other five form your High Hand automatically.
-              </span>
-              <span className="text-xs text-paper/40">Click a card in the Low Hand to take it back</span>
-            </div>
-
-            <div className="mt-6 grid grid-cols-1 md:grid-cols-2 gap-5">
-              <HandZone
-                badge="5"
-                badgeClass="bg-ribbon"
-                title="High Hand · Five Cards"
-                empty="Filled automatically once you pick your Low Hand"
-                cards={high}
-                valueName={high.length === 5 ? evaluate5(high).name : undefined}
-              />
-              <HandZone
-                badge="2"
-                badgeClass="bg-ink ring-1 ring-white/15"
-                title="Low Hand · Two Cards"
-                empty="Pick two cards"
-                cards={low}
-                valueName={low.length === 2 ? evaluate2(low).name : undefined}
-                onCardClick={(card) => remove(card)}
-              />
-            </div>
 
             <div className="mt-6 flex flex-wrap items-center gap-3">
               {mode === "game" && (
                 <button
                   type="button"
-                  onClick={showdown ? (setResult ? startSet : deal) : revealShowdown}
+                  onClick={showdown ? (setResult ? newSet : deal) : revealShowdown}
                   disabled={(!complete && !showdown) || (setStart === null && !setResult)}
                   className="rounded-full bg-gold hover:brightness-110 disabled:opacity-40 disabled:hover:brightness-100 transition-all py-3 px-6 text-base font-semibold text-ink ring-1 ring-white/10"
                 >
                   {showdown
                     ? setResult
                       ? "Start New Set"
-                      : "Next Hand"
+                      : "Next Player"
                     : "Compare With Dealer"}
                 </button>
               )}
@@ -478,14 +603,18 @@ function Index() {
               >
                 Clear Hands
               </button>
-              <button
-                type="button"
-                onClick={deal}
-                className="rounded-full bg-white/5 hover:bg-white/10 transition-colors py-3 px-5 text-base font-medium text-paper/80 ring-1 ring-white/10"
-              >
-                Deal Again
-              </button>
+              {mode === "training" && (
+                <button
+                  type="button"
+                  onClick={deal}
+                  className="rounded-full bg-white/5 hover:bg-white/10 transition-colors py-3 px-5 text-base font-medium text-paper/80 ring-1 ring-white/10"
+                >
+                  Deal Again
+                </button>
+              )}
             </div>
+            </>
+            )}
 
             {settlement && (
               <div
