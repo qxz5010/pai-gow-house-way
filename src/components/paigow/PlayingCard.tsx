@@ -164,7 +164,7 @@ export function PlayingCard({ card, onClick, delayMs = 0, size = "md", highlight
               src={courtArt}
               alt=""
               loading="lazy"
-              className="max-h-full max-w-full w-auto h-auto object-contain"
+              className="h-full w-auto max-w-full object-contain"
             />
           </span>
         ) : pips ? (
