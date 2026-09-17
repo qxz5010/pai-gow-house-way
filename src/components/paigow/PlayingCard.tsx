@@ -159,12 +159,14 @@ export function PlayingCard({ card, onClick, delayMs = 0, size = "md", highlight
             className={size === "md" ? "w-14 sm:w-16 h-auto" : "w-8 h-auto"}
           />
         ) : courtArt ? (
-          <img
-            src={courtArt}
-            alt=""
-            loading="lazy"
-            className={size === "md" ? "h-[76%] w-auto" : "h-[72%] w-auto"}
-          />
+          <span className="absolute inset-x-2 inset-y-6 flex items-center justify-center pointer-events-none">
+            <img
+              src={courtArt}
+              alt=""
+              loading="lazy"
+              className="max-h-full max-w-full w-auto h-auto object-contain"
+            />
+          </span>
         ) : pips ? (
           pips.map(([x, y, flip], i) => (
             <span
