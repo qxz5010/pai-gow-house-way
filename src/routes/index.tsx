@@ -519,25 +519,30 @@ function Index() {
               <span className="text-xs text-paper/40">Click a card in the Low Hand to take it back</span>
             </div>
 
-            <div className="mt-6 grid grid-cols-1 md:grid-cols-2 gap-5">
-              <HandZone
-                badge="5"
-                badgeClass="bg-ribbon"
-                title={mode === "game" ? "Player High Hand · Five Cards" : "High Hand · Five Cards"}
-                empty="Filled automatically once you pick the Low Hand"
-                cards={high}
-                valueName={high.length === 5 ? evaluate5(high).name : undefined}
-              />
-              <HandZone
-                badge="2"
-                badgeClass="bg-ink ring-1 ring-white/15"
-                title={mode === "game" ? "Player Low Hand · Two Cards" : "Low Hand · Two Cards"}
-                empty="Pick two cards"
-                cards={low}
-                valueName={low.length === 2 ? evaluate2(low).name : undefined}
-                onCardClick={(card) => remove(card)}
-              />
-            </div>
+            {complete && (
+              <div className="mt-6 flex flex-wrap items-start justify-center gap-8 sm:gap-14">
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-[0.16em] text-paper/50 text-center">
+                    {mode === "game" ? "Player High" : "High Hand"} · {evaluate5(high).name}
+                  </p>
+                  <div className="mt-2 flex gap-2 sm:gap-3 flex-wrap justify-center">
+                    {high.map((card) => (
+                      <PlayingCard key={card.id} card={card} />
+                    ))}
+                  </div>
+                </div>
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-[0.16em] text-paper/50 text-center">
+                    {mode === "game" ? "Player Low" : "Low Hand"} · {evaluate2(low).name}
+                  </p>
+                  <div className="mt-2 flex gap-2 sm:gap-3 justify-center">
+                    {low.map((card) => (
+                      <PlayingCard key={card.id} card={card} onClick={() => remove(card)} />
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
 
             {mode === "game" && dealerSplit && (
               <>
