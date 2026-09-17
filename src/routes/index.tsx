@@ -158,6 +158,7 @@ function Index() {
 
   function place(card: Card) {
     if (showdown) return;
+    if (mode === "game" && speedPhase === "setup") return;
     if (low.length < 2) {
       setLow((prev) => [...prev, card].sort((a, b) => effRank(b) - effRank(a)));
     }
@@ -250,6 +251,7 @@ function Index() {
 
   function useHouseWay() {
     if (showdown || !house) return;
+    if (mode === "game" && speedPhase === "setup") return;
     setLow(house.low);
     setShowHouse(true);
   }
@@ -410,7 +412,7 @@ function Index() {
               </div>
             )}
 
-            {speedPhase === "setup" && (
+            {speedPhase === "setup" && !dealerReady && (
               <div>
                 <div className="flex items-center gap-3 mb-5">
                   <span className="text-xs font-medium uppercase tracking-[0.18em] text-paper/60">
@@ -478,7 +480,7 @@ function Index() {
             </>
             )}
 
-            {(mode === "training" || speedPhase !== "setup") && (
+            {(mode === "training" || dealerReady) && (
             <>
             <div className="flex items-center gap-3 mt-8 mb-6">
               <span className="text-xs font-medium uppercase tracking-[0.18em] text-paper/60">
@@ -510,7 +512,9 @@ function Index() {
 
             <div className="mt-6 flex items-center gap-2">
               <span className="text-xs text-paper/50">
-                Pick two cards for the Low Hand — the other five form the High Hand automatically.
+                {mode === "game" && speedPhase === "setup"
+                  ? "Your own hand is set below — press Start Set to begin timing player 1."
+                  : "Pick two cards for the Low Hand — the other five form the High Hand automatically."}
               </span>
               <span className="text-xs text-paper/40">Click a card in the Low Hand to take it back</span>
             </div>
@@ -542,6 +546,15 @@ function Index() {
                     Dealer · Your Own Hand
                   </span>
                   <div className="h-px flex-1 bg-white/10" />
+                  {speedPhase === "setup" && (
+                    <button
+                      type="button"
+                      onClick={newDealerHand}
+                      className="rounded-full bg-white/5 hover:bg-white/10 transition-colors py-1.5 px-4 text-xs font-medium text-paper/80 ring-1 ring-white/10"
+                    >
+                      New Dealer Hand
+                    </button>
+                  )}
                 </div>
                 <div className="rounded-2xl bg-felt-deep/40 ring-1 ring-white/10 p-4 grid gap-4 sm:grid-cols-[1.6fr_1fr]">
                   <div>
