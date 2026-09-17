@@ -187,7 +187,20 @@ function Index() {
 
   function deal() {
     reset();
-    setTable(dealTable());
+    if (mode === "game" && dealerOwn.length === 7) {
+      const used = new Set(dealerOwn.map((c) => c.id));
+      const rest = createDeck().filter((c) => !used.has(c.id));
+      for (let i = rest.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const a = rest[i]!;
+        rest[i] = rest[j]!;
+        rest[j] = a;
+      }
+      const player = rest.slice(0, 7).sort((a, b) => effRank(b) - effRank(a));
+      setTable({ player, dealer: dealerOwn });
+    } else {
+      setTable(dealTable());
+    }
     setRound((r) => r + 1);
   }
 
