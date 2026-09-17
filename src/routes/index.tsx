@@ -124,6 +124,9 @@ function Index() {
       ? "setup"
       : "running";
 
+  const overLimit = elapsedMs > SPEED_LIMIT_MS;
+
+
   const lowIds = useMemo(() => new Set(low.map((c) => c.id)), [low]);
   const tray = hand.filter((c) => !lowIds.has(c.id));
   const high = useMemo(
