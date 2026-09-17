@@ -106,7 +106,7 @@ function Index() {
     setShowdown(true);
     setScore((prev) => ({ ...prev, [s.outcome]: prev[s.outcome] + 1 }));
 
-    if (mode === "game" && !setResult) {
+    if (mode === "game" && !setResult && setStart !== null) {
       const mistake = !result || !result.legal || !result.same;
       const errors = setErrors + (mistake ? 1 : 0);
       const done = setDone + 1;
@@ -157,7 +157,12 @@ function Index() {
     if (next === mode) return;
     setMode(next);
     if (next === "game") {
-      startSet();
+      setSetStart(null);
+      setSetResult(null);
+      setSetDone(0);
+      setSetErrors(0);
+      setScore({ win: 0, lose: 0, push: 0 });
+      deal();
     } else {
       setSetStart(null);
       setSetResult(null);
