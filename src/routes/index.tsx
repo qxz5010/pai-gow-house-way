@@ -149,7 +149,7 @@ function Index() {
       setSetDone(done);
       if (done >= SPEED_SET_SIZE) {
         const ms = setStart === null ? 0 : Date.now() - setStart;
-        setSetResult({ ms, errors, passed: !(ms > SPEED_LIMIT_MS && errors > 0) });
+        setSetResult({ ms, errors, passed: ms <= SPEED_LIMIT_MS && errors === 0 });
       } else {
         deal();
       }
