@@ -122,7 +122,7 @@ export function PlayingCard({ card, onClick, delayMs = 0, size = "md", highlight
             src={jokerImg}
             alt=""
             loading="lazy"
-            className={size === "md" ? "w-12 sm:w-14 h-auto" : "w-8 h-auto"}
+            className={size === "md" ? "w-14 sm:w-16 h-auto" : "w-8 h-auto"}
           />
         ) : pips ? (
           pips.map(([x, y, flip], i) => (
