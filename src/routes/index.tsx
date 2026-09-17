@@ -158,6 +158,7 @@ function Index() {
 
   function place(card: Card) {
     if (showdown) return;
+    if (mode === "game" && speedPhase === "setup") return;
     if (low.length < 2) {
       setLow((prev) => [...prev, card].sort((a, b) => effRank(b) - effRank(a)));
     }
