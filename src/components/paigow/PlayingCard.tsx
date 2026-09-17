@@ -119,8 +119,11 @@ export function PlayingCard({ card, onClick, delayMs = 0, size = "md", highlight
 
   const indexStack = (
     <>
-      <span className={indexSize}>{joker ? "J" : RANK_LABEL[card.rank]}</span>
+      <span className={joker ? indexSuit : indexSize}>
+        {joker ? "JKR" : RANK_LABEL[card.rank]}
+      </span>
       {!joker && <span className={indexSuit}>{SUIT_SYMBOL[card.suit]}</span>}
+
     </>
   );
   const stackClass = `absolute flex flex-col items-center font-semibold font-card leading-none ${color}`;
