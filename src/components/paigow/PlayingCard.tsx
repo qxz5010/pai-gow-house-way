@@ -1,4 +1,4 @@
-import { RANK_LABEL, SUIT_SYMBOL, isRed, type Card } from "@/lib/paigow/engine";
+import { RANK_LABEL, SUIT_NAME, SUIT_SYMBOL, isRed, type Card } from "@/lib/paigow/engine";
 import jokerImg from "@/assets/joker.png";
 
 interface Props {
