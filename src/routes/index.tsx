@@ -392,33 +392,31 @@ function Index() {
           <div className="relative px-5 sm:px-8 py-8 sm:py-10">
             {mode === "game" && (
             <>
-            <div className="mb-5 rounded-2xl bg-felt-deep/50 ring-1 ring-white/10 p-4 flex flex-wrap items-center gap-4">
+            <div
+              className={`mb-5 rounded-2xl bg-felt-deep/50 ring-1 p-4 flex flex-wrap items-center gap-4 ${
+                overLimit ? "ring-ribbon/60 bg-ribbon/10" : "ring-white/10"
+              }`}
+            >
               <div>
                 <p className="text-xs font-semibold uppercase tracking-[0.16em] text-paper/50">
                   Timed Set · {SPEED_SET_SIZE} Players in {SPEED_LIMIT_MS / 1000}s
                 </p>
                 <p
                   className={`font-card text-4xl font-semibold leading-none tabular-nums ${
-                    setResult
-                      ? setResult.passed
-                        ? "text-gold"
-                        : "text-paper"
-                      : elapsedMs > SPEED_LIMIT_MS
-                        ? "text-ribbon"
-                        : "text-paper"
+                    overLimit ? "text-ribbon" : setResult && setResult.passed ? "text-gold" : "text-paper"
                   }`}
                 >
                   {formatClock(elapsedMs)}
                 </p>
-                <p className="mt-1 text-xs text-paper/45">
-                  {setResult
-                    ? "Total time"
-                    : speedPhase === "setup"
-                      ? dealerReady
-                        ? "Press Start Set to begin"
-                        : "Set your own hand first"
-                      : elapsedMs > SPEED_LIMIT_MS
-                        ? "Over the limit"
+                <p className={`mt-1 text-xs ${overLimit ? "text-ribbon/90" : "text-paper/45"}`}>
+                  {overLimit
+                    ? "Over the 35s limit"
+                    : setResult
+                      ? "Total time"
+                      : speedPhase === "setup"
+                        ? dealerReady
+                          ? "Press Start Set to begin"
+                          : "Set your own hand first"
                         : "Elapsed"}
                 </p>
               </div>
