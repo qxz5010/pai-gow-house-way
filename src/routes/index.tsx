@@ -149,7 +149,7 @@ function Index() {
       setSetDone(done);
       if (done >= SPEED_SET_SIZE) {
         const ms = setStart === null ? 0 : Date.now() - setStart;
-        setSetResult({ ms, errors, passed: !(ms > SPEED_LIMIT_MS && errors > 0) });
+        setSetResult({ ms, errors, passed: ms <= SPEED_LIMIT_MS && errors === 0 });
       } else {
         deal();
       }
@@ -400,10 +400,12 @@ function Index() {
                   {SPEED_SET_SIZE} players in {formatClock(setResult.ms)} with {setResult.errors}{" "}
                   House Way {setResult.errors === 1 ? "miss" : "misses"}.{" "}
                   {setResult.passed
-                    ? setResult.ms > SPEED_LIMIT_MS
-                      ? "Over 35 seconds, but every split matched the House Way."
-                      : "Inside the 35-second limit."
-                    : "Going over 35 seconds with at least one wrong split does not pass."}
+                    ? "Inside the 35-second limit with every split matching the House Way."
+                    : setResult.ms > SPEED_LIMIT_MS && setResult.errors > 0
+                      ? "Over the 35-second limit and at least one split was wrong."
+                      : setResult.ms > SPEED_LIMIT_MS
+                        ? "Over the 35-second limit."
+                        : "At least one split did not match the House Way."}
                 </p>
               </div>
             )}
