@@ -91,9 +91,9 @@ const PIP_LAYOUTS: Record<number, Pip[]> = {
 export function PlayingCard({ card, onClick, delayMs = 0, size = "md", highlighted }: Props) {
   const joker = card.suit === "j";
   const color = joker || isRed(card) ? "text-redsuit" : "text-blacksuit";
-  const box = size === "md" ? "w-16 sm:w-20 h-24 sm:h-28" : "w-12 h-[68px]";
-  const glyph = size === "md" ? "text-3xl sm:text-4xl" : "text-2xl";
-  const pipSize = size === "md" ? "text-sm sm:text-base" : "text-[9px]";
+  const box = size === "md" ? "w-20 h-[120px] sm:w-24 sm:h-36" : "w-12 h-[68px]";
+  const glyph = size === "md" ? "text-3xl sm:text-5xl" : "text-2xl";
+  const pipSize = size === "md" ? "text-[11px] sm:text-[13px]" : "text-[9px]";
   const pips = PIP_LAYOUTS[card.rank];
 
   return (
