@@ -331,6 +331,25 @@ export function houseWay(cards: Card[]): Split {
 
   const joker = cards[jokerIndex]!;
   const others = cards.filter((_, i) => i !== jokerIndex);
+
+  // House rule: joker with six singletons — the largest and third-largest
+  // cards go to the low hand; the joker pairs the second-largest card high.
+  const ranks = new Set(others.map((c) => c.rank));
+  if (others.length === 6 && ranks.size === 6) {
+    const sorted = [...others].sort(byRankDesc);
+    const low = [sorted[0]!, sorted[2]!];
+    const high = [joker, sorted[1]!, sorted[3]!, sorted[4]!, sorted[5]!];
+    if (isLegalSplit(high, low)) {
+      return {
+        high: [...high].sort(byRankDesc),
+        low: [...low].sort(byRankDesc),
+        rule: "Joker with six singletons",
+        detail:
+          "With the joker and six singletons, the largest and third-largest cards play in the low hand, and the joker pairs the second-largest card in the high hand.",
+      };
+    }
+  }
+
   const deck = createDeck().filter(
     (c) => c.suit !== "j" && !others.some((o) => o.id === c.id),
   );
