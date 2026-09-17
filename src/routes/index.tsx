@@ -732,18 +732,13 @@ function Index() {
             )}
 
             <div className="mt-6 flex flex-wrap items-center gap-3">
-              {mode === "game" && (
+              {mode === "game" && setResult && (
                 <button
                   type="button"
-                  onClick={showdown ? (setResult ? newSet : deal) : revealShowdown}
-                  disabled={(!complete && !showdown) || (setStart === null && !setResult)}
-                  className="rounded-full bg-gold hover:brightness-110 disabled:opacity-40 disabled:hover:brightness-100 transition-all py-3 px-6 text-base font-semibold text-ink ring-1 ring-white/10"
+                  onClick={newSet}
+                  className="rounded-full bg-gold hover:brightness-110 transition-all py-3 px-6 text-base font-semibold text-ink ring-1 ring-white/10"
                 >
-                  {showdown
-                    ? setResult
-                      ? "Start New Set"
-                      : "Next Player"
-                    : "Compare With Dealer"}
+                  Start New Set
                 </button>
               )}
 
