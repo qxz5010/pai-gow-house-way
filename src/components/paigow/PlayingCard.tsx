@@ -93,7 +93,7 @@ export function PlayingCard({ card, onClick, delayMs = 0, size = "md", highlight
   const color = joker || isRed(card) ? "text-redsuit" : "text-blacksuit";
   const box = size === "md" ? "w-16 sm:w-20 h-24 sm:h-28" : "w-12 h-[68px]";
   const glyph = size === "md" ? "text-3xl sm:text-4xl" : "text-2xl";
-  const pipSize = size === "md" ? "text-base sm:text-lg" : "text-[10px]";
+  const pipSize = size === "md" ? "text-sm sm:text-base" : "text-[9px]";
   const pips = PIP_LAYOUTS[card.rank];
 
   return (
