@@ -251,6 +251,7 @@ function Index() {
 
   function useHouseWay() {
     if (showdown || !house) return;
+    if (mode === "game" && speedPhase === "setup") return;
     setLow(house.low);
     setShowHouse(true);
   }
