@@ -93,8 +93,26 @@ export function PlayingCard({ card, onClick, delayMs = 0, size = "md", highlight
   const color = joker || isRed(card) ? "text-redsuit" : "text-blacksuit";
   const box = size === "md" ? "w-20 h-[120px] sm:w-24 sm:h-36" : "w-12 h-[68px]";
   const glyph = size === "md" ? "text-3xl sm:text-5xl" : "text-2xl";
-  const pipSize = size === "md" ? "text-[11px] sm:text-[13px]" : "text-[9px]";
+  const pipSize = size === "md" ? "text-[9px] sm:text-[11px]" : "text-[7px]";
+  const indexSize = size === "md" ? "text-[11px] sm:text-xs" : "text-[8px]";
+  const indexSuit = size === "md" ? "text-[9px] sm:text-[10px]" : "text-[7px]";
   const pips = PIP_LAYOUTS[card.rank];
+  const cornerIndex = (
+    <>
+      <span
+        className={`absolute top-1 left-1.5 flex flex-col items-center font-semibold font-card leading-none ${color}`}
+      >
+        <span className={indexSize}>{joker ? "J" : RANK_LABEL[card.rank]}</span>
+        {!joker && <span className={indexSuit}>{SUIT_SYMBOL[card.suit]}</span>}
+      </span>
+      <span
+        className={`absolute bottom-1 right-1.5 rotate-180 flex flex-col items-center font-semibold font-card leading-none ${color}`}
+      >
+        <span className={indexSize}>{joker ? "J" : RANK_LABEL[card.rank]}</span>
+        {!joker && <span className={indexSuit}>{SUIT_SYMBOL[card.suit]}</span>}
+      </span>
+    </>
+  );
 
   return (
     <div className="deal" style={{ animationDelay: `${delayMs}ms` }}>
@@ -107,16 +125,7 @@ export function PlayingCard({ card, onClick, delayMs = 0, size = "md", highlight
           onClick ? "cursor-pointer hover:-translate-y-1.5" : "cursor-default"
         } ${highlighted ? "ring-2 ring-gold" : "ring-1 ring-black/5"}`}
       >
-        <span
-          className={`absolute top-1.5 left-2 text-xs font-semibold font-card leading-none ${color}`}
-        >
-          {joker ? "J" : RANK_LABEL[card.rank]}
-        </span>
-        <span
-          className={`absolute bottom-1.5 right-2 rotate-180 text-xs font-semibold font-card leading-none ${color}`}
-        >
-          {joker ? "J" : RANK_LABEL[card.rank]}
-        </span>
+        {cornerIndex}
         {joker ? (
           <img
             src={jokerImg}
