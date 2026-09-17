@@ -60,6 +60,7 @@ interface SetEntry {
   houseLowName: string;
   rule: string;
   outcome: Outcome;
+  actualOutcome: Outcome;
   atMs: number;
 }
 
@@ -110,14 +111,6 @@ function Index() {
     const id = window.setInterval(() => setNow(Date.now()), 100);
     return () => window.clearInterval(id);
   }, [mode, setStart, setResult]);
-
-  // Speed mode: once two low cards are picked, settle and auto-deal the next hand
-  useEffect(() => {
-    if (mode !== "game" || setStart === null || setResult || showdown) return;
-    if (low.length !== 2) return;
-    const id = window.setTimeout(() => revealShowdown(), 500);
-    return () => window.clearTimeout(id);
-  }, [mode, setStart, setResult, showdown, low]);
 
   const elapsedMs = setResult
     ? setResult.ms
@@ -176,11 +169,11 @@ function Index() {
       ? settle(high, low, dealerSplit.high, dealerSplit.low)
       : null;
 
-  function revealShowdown() {
+  function revealShowdown(call: Outcome) {
     if (!complete || showdown || !dealerSplit) return;
     const s = settle(high, low, dealerSplit.high, dealerSplit.low);
     setShowdown(true);
-    setScore((prev) => ({ ...prev, [s.outcome]: prev[s.outcome] + 1 }));
+    setScore((prev) => ({ ...prev, [call]: prev[call] + 1 }));
 
     if (mode === "game" && !setResult && setStart !== null && house) {
       const mistake = !result || !result.legal || !result.same;
@@ -198,7 +191,8 @@ function Index() {
         houseHighName: evaluate5(house.high).name,
         houseLowName: evaluate2(house.low).name,
         rule: house.rule,
-        outcome: s.outcome,
+        outcome: call,
+        actualOutcome: s.outcome,
         atMs: Date.now() - setStart,
       };
       setSetLog((prev) => [...prev, entry]);
@@ -502,7 +496,11 @@ function Index() {
                         >
                           {STATUS_LABEL[entry.status]}
                         </span>
-                        <span className="text-xs text-paper/50">{OUTCOME_LABEL[entry.outcome]}</span>
+                        <span className="text-xs text-paper/50">
+                          You called {OUTCOME_LABEL[entry.outcome]}
+                          {entry.outcome !== entry.actualOutcome &&
+                            ` · actually ${OUTCOME_LABEL[entry.actualOutcome]}`}
+                        </span>
                         <span className="ml-auto text-xs text-paper/40 tabular-nums">
                           {formatClock(entry.atMs)}
                         </span>
@@ -673,6 +671,25 @@ function Index() {
                     ))}
                   </div>
                 </div>
+                {mode === "game" && speedPhase === "running" && !showdown && (
+                  <div className="self-center">
+                    <p className="text-xs font-semibold uppercase tracking-[0.16em] text-gold text-center">
+                      Call the Result
+                    </p>
+                    <div className="mt-2 flex flex-col gap-2">
+                      {(["win", "push", "lose"] as Outcome[]).map((o) => (
+                        <button
+                          key={o}
+                          type="button"
+                          onClick={() => revealShowdown(o)}
+                          className="rounded-full bg-gold hover:brightness-110 transition-all py-2 px-6 text-sm font-semibold text-ink ring-1 ring-white/10"
+                        >
+                          {o === "win" ? "Win" : o === "push" ? "Tie" : "Lose"}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
             )}
 
@@ -719,18 +736,13 @@ function Index() {
             )}
 
             <div className="mt-6 flex flex-wrap items-center gap-3">
-              {mode === "game" && (
+              {mode === "game" && setResult && (
                 <button
                   type="button"
-                  onClick={showdown ? (setResult ? newSet : deal) : revealShowdown}
-                  disabled={(!complete && !showdown) || (setStart === null && !setResult)}
-                  className="rounded-full bg-gold hover:brightness-110 disabled:opacity-40 disabled:hover:brightness-100 transition-all py-3 px-6 text-base font-semibold text-ink ring-1 ring-white/10"
+                  onClick={newSet}
+                  className="rounded-full bg-gold hover:brightness-110 transition-all py-3 px-6 text-base font-semibold text-ink ring-1 ring-white/10"
                 >
-                  {showdown
-                    ? setResult
-                      ? "Start New Set"
-                      : "Next Player"
-                    : "Compare With Dealer"}
+                  Start New Set
                 </button>
               )}
 
