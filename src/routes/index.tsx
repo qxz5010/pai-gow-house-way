@@ -176,7 +176,7 @@ function Index() {
     setScore((prev) => ({ ...prev, [call]: prev[call] + 1 }));
 
     if (mode === "game" && !setResult && setStart !== null && house) {
-      const mistake = !result || !result.legal || !result.same;
+      const mistake = !result || !result.legal || !result.same || call !== s.outcome;
       const errors = setErrors + (mistake ? 1 : 0);
       const done = setDone + 1;
       const entry: SetEntry = {
