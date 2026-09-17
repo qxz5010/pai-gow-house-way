@@ -79,7 +79,7 @@ function Index() {
     : setStart === null
       ? 0
       : Math.max(0, now - setStart);
-  const remainingMs = Math.max(0, SPEED_LIMIT_MS - elapsedMs);
+  
 
 
   const lowIds = useMemo(() => new Set(low.map((c) => c.id)), [low]);
@@ -263,15 +263,21 @@ function Index() {
                       ? setResult.passed
                         ? "text-gold"
                         : "text-paper"
-                      : remainingMs === 0
+                      : elapsedMs > SPEED_LIMIT_MS
                         ? "text-ribbon"
                         : "text-paper"
                   }`}
                 >
-                  {setResult ? formatClock(setResult.ms) : formatClock(remainingMs)}
+                  {formatClock(elapsedMs)}
                 </p>
                 <p className="mt-1 text-xs text-paper/45">
-                  {setResult ? "Total time" : remainingMs === 0 ? "Over the limit" : "Time left"}
+                  {setResult
+                    ? "Total time"
+                    : setStart === null
+                      ? "Press Start Set to begin"
+                      : elapsedMs > SPEED_LIMIT_MS
+                        ? "Over the limit"
+                        : "Elapsed"}
                 </p>
               </div>
               <div className="h-10 w-px bg-white/10" />
