@@ -463,8 +463,15 @@ function Index() {
                   {setResult.passed ? "Set passed." : "Set not passed."}
                 </p>
                 <p className="mt-2 text-sm text-paper/70 max-w-[70ch] text-pretty">
-                  {SPEED_SET_SIZE} players in {formatClock(setResult.ms)} with {setResult.errors}{" "}
-                  {setResult.errors === 1 ? "mistake" : "mistakes"}.{" "}
+                  {SPEED_SET_SIZE} players in{" "}
+                  <span
+                    className={`font-semibold tabular-nums ${
+                      setResult.ms > SPEED_LIMIT_MS ? "text-ribbon" : "text-paper/90"
+                    }`}
+                  >
+                    {formatClock(setResult.ms)}
+                  </span>{" "}
+                  with {setResult.errors} {setResult.errors === 1 ? "mistake" : "mistakes"}.{" "}
                   {setResult.passed
                     ? "Inside the 35-second limit with every split and every win/tie/lose call correct."
                     : setResult.ms > SPEED_LIMIT_MS && setResult.errors > 0
