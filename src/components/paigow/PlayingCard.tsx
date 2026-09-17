@@ -130,7 +130,13 @@ export function PlayingCard({ card, onClick, delayMs = 0, size = "md", highlight
         type="button"
         onClick={onClick}
         disabled={!onClick}
-        aria-label={joker ? "Joker" : `${RANK_LABEL[card.rank]} ${SUIT_SYMBOL[card.suit]}`}
+        aria-label={
+          joker
+            ? "Joker"
+            : courtName
+              ? `${courtName} of ${SUIT_NAME[card.suit]}`
+              : `${RANK_LABEL[card.rank]} ${SUIT_SYMBOL[card.suit]}`
+        }
         className={`${box} rounded-[10px] bg-paper shadow-lg grid place-items-center relative overflow-hidden transition-transform duration-200 ${
           onClick ? "cursor-pointer hover:-translate-y-1.5" : "cursor-default"
         } ${highlighted ? "ring-2 ring-gold" : "ring-1 ring-black/5"}`}
