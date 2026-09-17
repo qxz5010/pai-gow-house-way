@@ -169,6 +169,15 @@ function Index() {
       ? settle(high, low, dealerSplit.high, dealerSplit.low)
       : null;
 
+  // The call buttons sit in the gap between the player's cards and the dealer's.
+  // On short screens that gap can fall out of view, so centre it when it appears.
+  const callRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (mode === "game" && speedPhase === "running" && !showdown && complete) {
+      callRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  }, [mode, speedPhase, showdown, complete]);
+
   function revealShowdown(call: Outcome) {
     if (!complete || showdown || !dealerSplit) return;
     const s = settle(high, low, dealerSplit.high, dealerSplit.low);
