@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { PlayingCard } from "@/components/paigow/PlayingCard";
 import {
   HOUSE_WAY_RULES,
+  cardLabel,
   compareToHouseWay,
   createDeck,
   dealTable,
@@ -43,6 +44,36 @@ function formatClock(ms: number) {
   const total = ms / 1000;
   return `${total.toFixed(1)}s`;
 }
+
+type SetStatus = "correct" | "wrong" | "foul";
+
+interface SetEntry {
+  player: number;
+  status: SetStatus;
+  yourHigh: string;
+  yourLow: string;
+  yourHighName: string;
+  yourLowName: string;
+  houseHigh: string;
+  houseLow: string;
+  houseHighName: string;
+  houseLowName: string;
+  rule: string;
+  outcome: Outcome;
+  atMs: number;
+}
+
+const STATUS_LABEL: Record<SetStatus, string> = {
+  correct: "House Way",
+  wrong: "Not House Way",
+  foul: "Foul split",
+};
+
+const OUTCOME_LABEL: Record<Outcome, string> = {
+  win: "Player won",
+  lose: "Dealer won",
+  push: "Push",
+};
 
 
 function Index() {
