@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 
-import { PlayingCard } from "@/components/paigow/PlayingCard";
+import { PlayingCard, CardBack } from "@/components/paigow/PlayingCard";
 import {
   HOUSE_WAY_RULES,
   cardLabel,
@@ -638,7 +638,11 @@ function Index() {
 
 
             <div className="flex gap-2 sm:gap-3 justify-center flex-wrap min-h-28 sm:min-h-32">
-              {tray.length === 0 ? (
+              {mode === "game" && speedPhase === "setup" ? (
+                Array.from({ length: 7 }, (_, i) => (
+                  <CardBack key={i} delayMs={50 + i * 70} />
+                ))
+              ) : tray.length === 0 ? (
                  <span className="self-center text-sm text-paper/40">Low Hand picked — High Hand is set</span>
               ) : (
                 tray.map((card, i) => (
@@ -655,10 +659,12 @@ function Index() {
             <div className="mt-6 flex items-center gap-2">
               <span className="text-xs text-paper/50">
                 {mode === "game" && speedPhase === "setup"
-                  ? "Your own hand is set below — press Start Set to begin timing player 1."
+                  ? "Your own hand is set below — press Start Set to reveal and time player 1."
                   : "Pick two cards for the Low Hand — the other five form the High Hand automatically."}
               </span>
-              <span className="text-xs text-paper/40">Click a card in the Low Hand to take it back</span>
+              {!(mode === "game" && speedPhase === "setup") && (
+                <span className="text-xs text-paper/40">Click a card in the Low Hand to take it back</span>
+              )}
             </div>
 
             {complete && (

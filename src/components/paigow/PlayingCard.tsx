@@ -105,6 +105,28 @@ const PIP_LAYOUTS: Record<number, Pip[]> = {
   ],
 };
 
+// Face-down card back, shown before a hand is revealed.
+export function CardBack({ delayMs = 0, size = "md" }: { delayMs?: number; size?: "md" | "sm" }) {
+  const box = size === "md" ? "w-20 h-[120px] sm:w-24 sm:h-36" : "w-12 h-[68px]";
+  return (
+    <div className="deal" style={{ animationDelay: `${delayMs}ms` }}>
+      <div
+        aria-label="Face-down card"
+        className={`${box} rounded-[10px] shadow-lg relative overflow-hidden ring-1 ring-black/20 bg-ribbon`}
+      >
+        <div className="absolute inset-1.5 rounded-[7px] border border-paper/30" />
+        <div
+          className="absolute inset-0 opacity-25"
+          style={{
+            backgroundImage:
+              "repeating-linear-gradient(45deg, rgba(255,255,255,0.5) 0 2px, transparent 2px 8px), repeating-linear-gradient(-45deg, rgba(255,255,255,0.5) 0 2px, transparent 2px 8px)",
+          }}
+        />
+      </div>
+    </div>
+  );
+}
+
 export function PlayingCard({ card, onClick, delayMs = 0, size = "md", highlighted }: Props) {
   const joker = card.suit === "j";
   const color = joker || isRed(card) ? "text-redsuit" : "text-blacksuit";
