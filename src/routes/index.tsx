@@ -106,7 +106,7 @@ function Index() {
     setShowdown(true);
     setScore((prev) => ({ ...prev, [s.outcome]: prev[s.outcome] + 1 }));
 
-    if (mode === "game" && !setResult) {
+    if (mode === "game" && !setResult && setStart !== null) {
       const mistake = !result || !result.legal || !result.same;
       const errors = setErrors + (mistake ? 1 : 0);
       const done = setDone + 1;
@@ -157,7 +157,12 @@ function Index() {
     if (next === mode) return;
     setMode(next);
     if (next === "game") {
-      startSet();
+      setSetStart(null);
+      setSetResult(null);
+      setSetDone(0);
+      setSetErrors(0);
+      setScore({ win: 0, lose: 0, push: 0 });
+      deal();
     } else {
       setSetStart(null);
       setSetResult(null);
@@ -287,7 +292,7 @@ function Index() {
                 onClick={startSet}
                 className="ml-auto rounded-full bg-white/5 hover:bg-white/10 transition-colors py-2 px-4 text-sm font-medium text-paper/80 ring-1 ring-white/10"
               >
-                {setResult ? "Start New Set" : "Restart Set"}
+                {setResult ? "Start New Set" : setStart === null ? "Start Set" : "Restart Set"}
               </button>
               <span className="text-xs text-paper/50">
                 W {score.win} · L {score.lose} · P {score.push}
@@ -425,7 +430,7 @@ function Index() {
                 <button
                   type="button"
                   onClick={showdown ? (setResult ? startSet : deal) : revealShowdown}
-                  disabled={!complete && !showdown}
+                  disabled={(!complete && !showdown) || (setStart === null && !setResult)}
                   className="rounded-full bg-gold hover:brightness-110 disabled:opacity-40 disabled:hover:brightness-100 transition-all py-3 px-6 text-base font-semibold text-ink ring-1 ring-white/10"
                 >
                   {showdown
