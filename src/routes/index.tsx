@@ -169,11 +169,11 @@ function Index() {
       ? settle(high, low, dealerSplit.high, dealerSplit.low)
       : null;
 
-  function revealShowdown() {
+  function revealShowdown(call: Outcome) {
     if (!complete || showdown || !dealerSplit) return;
     const s = settle(high, low, dealerSplit.high, dealerSplit.low);
     setShowdown(true);
-    setScore((prev) => ({ ...prev, [s.outcome]: prev[s.outcome] + 1 }));
+    setScore((prev) => ({ ...prev, [call]: prev[call] + 1 }));
 
     if (mode === "game" && !setResult && setStart !== null && house) {
       const mistake = !result || !result.legal || !result.same;
@@ -191,7 +191,8 @@ function Index() {
         houseHighName: evaluate5(house.high).name,
         houseLowName: evaluate2(house.low).name,
         rule: house.rule,
-        outcome: s.outcome,
+        outcome: call,
+        actualOutcome: s.outcome,
         atMs: Date.now() - setStart,
       };
       setSetLog((prev) => [...prev, entry]);
