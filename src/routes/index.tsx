@@ -176,7 +176,7 @@ function Index() {
     setScore((prev) => ({ ...prev, [call]: prev[call] + 1 }));
 
     if (mode === "game" && !setResult && setStart !== null && house) {
-      const mistake = !result || !result.legal || !result.same;
+      const mistake = !result || !result.legal || !result.same || call !== s.outcome;
       const errors = setErrors + (mistake ? 1 : 0);
       const done = setDone + 1;
       const entry: SetEntry = {
@@ -454,14 +454,14 @@ function Index() {
                 </p>
                 <p className="mt-2 text-sm text-paper/70 max-w-[70ch] text-pretty">
                   {SPEED_SET_SIZE} players in {formatClock(setResult.ms)} with {setResult.errors}{" "}
-                  House Way {setResult.errors === 1 ? "miss" : "misses"}.{" "}
+                  {setResult.errors === 1 ? "mistake" : "mistakes"}.{" "}
                   {setResult.passed
-                    ? "Inside the 35-second limit with every split matching the House Way."
+                    ? "Inside the 35-second limit with every split and every win/tie/lose call correct."
                     : setResult.ms > SPEED_LIMIT_MS && setResult.errors > 0
-                      ? "Over the 35-second limit and at least one split was wrong."
+                      ? "Over the 35-second limit and at least one split or call was wrong."
                       : setResult.ms > SPEED_LIMIT_MS
                         ? "Over the 35-second limit."
-                        : "At least one split did not match the House Way."}
+                        : "At least one split or win/tie/lose call was wrong."}
                 </p>
               </div>
             )}
@@ -496,6 +496,9 @@ function Index() {
                         >
                           {STATUS_LABEL[entry.status]}
                         </span>
+                        {entry.outcome !== entry.actualOutcome && (
+                          <span className="text-sm font-semibold text-ribbon">Wrong call</span>
+                        )}
                         <span className="text-xs text-paper/50">
                           You called {OUTCOME_LABEL[entry.outcome]}
                           {entry.outcome !== entry.actualOutcome &&
