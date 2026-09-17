@@ -9,6 +9,13 @@ interface Props {
   highlighted?: boolean;
 }
 
+// Full titles shown on the face of court cards.
+const COURT_NAME: Record<number, string> = {
+  11: "Jack",
+  12: "Queen",
+  13: "King",
+};
+
 // Classic pip layouts for ranks 2-10. Each pip: [x%, y%, flipped].
 // Flipped pips are rotated 180 so they point toward the card center,
 // like a real deck.
