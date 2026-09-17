@@ -563,7 +563,7 @@ function Index() {
                     </p>
                     <div className="mt-2 flex gap-2 flex-wrap">
                       {dealerSplit.high.map((card) => (
-                        <PlayingCard key={card.id} card={card} size="sm" />
+                        <PlayingCard key={card.id} card={card} />
                       ))}
                     </div>
                   </div>
@@ -573,7 +573,7 @@ function Index() {
                     </p>
                     <div className="mt-2 flex gap-2 flex-wrap">
                       {dealerSplit.low.map((card) => (
-                        <PlayingCard key={card.id} card={card} size="sm" />
+                        <PlayingCard key={card.id} card={card} />
                       ))}
                     </div>
                   </div>
