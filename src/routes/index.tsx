@@ -263,16 +263,21 @@ function Index() {
                       ? setResult.passed
                         ? "text-gold"
                         : "text-paper"
-                      : remainingMs === 0
+                      : elapsedMs > SPEED_LIMIT_MS
                         ? "text-ribbon"
                         : "text-paper"
                   }`}
                 >
-                  {setResult ? formatClock(setResult.ms) : formatClock(remainingMs)}
+                  {formatClock(elapsedMs)}
                 </p>
                 <p className="mt-1 text-xs text-paper/45">
-                  {setResult ? "Total time" : remainingMs === 0 ? "Over the limit" : "Time left"}
-                </p>
+                  {setResult
+                    ? "Total time"
+                    : setStart === null
+                      ? "Press Start Set to begin"
+                      : elapsedMs > SPEED_LIMIT_MS
+                        ? "Over the limit"
+                        : "Elapsed"}
               </div>
               <div className="h-10 w-px bg-white/10" />
               <div className="text-sm text-paper/70">
