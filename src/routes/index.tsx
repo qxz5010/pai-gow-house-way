@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { PlayingCard } from "@/components/paigow/PlayingCard";
 import {
@@ -168,6 +168,15 @@ function Index() {
     complete && showdown && dealerSplit
       ? settle(high, low, dealerSplit.high, dealerSplit.low)
       : null;
+
+  // The call buttons sit in the gap between the player's cards and the dealer's.
+  // On short screens that gap can fall out of view, so centre it when it appears.
+  const callRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (mode === "game" && speedPhase === "running" && !showdown && complete) {
+      callRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  }, [mode, speedPhase, showdown, complete]);
 
   function revealShowdown(call: Outcome) {
     if (!complete || showdown || !dealerSplit) return;
@@ -678,11 +687,16 @@ function Index() {
             )}
 
             {mode === "game" && speedPhase === "running" && !showdown && complete && (
-              <div className="mt-8 flex flex-col items-center gap-2">
-                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-gold">
-                  Call the Result
+              <div
+                ref={callRef}
+                className="my-8 flex items-center gap-4 border-y border-gold/20 bg-black/20 px-3 py-4"
+              >
+                <p className="hidden shrink-0 text-[11px] font-semibold uppercase leading-tight tracking-[0.2em] text-gold sm:block">
+                  Call
+                  <br />
+                  the result
                 </p>
-                <div className="flex items-center gap-3">
+                <div className="flex flex-1 flex-wrap items-center justify-center gap-3">
                   {(["win", "push", "lose"] as Outcome[]).map((o) => (
                     <button
                       key={o}
@@ -694,8 +708,8 @@ function Index() {
                     </button>
                   ))}
                 </div>
-                <p className="text-xs text-paper/40">
-                  Compare against your dealer hand below, then call it.
+                <p className="hidden max-w-[18ch] shrink-0 text-xs text-paper/45 lg:block">
+                  Your High vs dealer High, your Low vs dealer Low.
                 </p>
               </div>
             )}
