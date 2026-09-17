@@ -358,6 +358,51 @@ export function houseWay(cards: Card[]): Split {
     }
   }
 
+  // House rule: joker with exactly one pair (no straight or flush available) —
+  // the joker pairs the highest singleton, the smaller pair plays in the low
+  // hand and the bigger pair stays in the high hand.
+  const rankCounts = new Map<number, Card[]>();
+  for (const c of others) {
+    const list = rankCounts.get(c.rank) ?? [];
+    list.push(c);
+    rankCounts.set(c.rank, list);
+  }
+  const pairRanks = [...rankCounts.entries()]
+    .filter(([, list]) => list.length === 2)
+    .map(([r]) => r);
+  const hasBigger = [...rankCounts.values()].some((list) => list.length >= 3);
+  if (
+    others.length === 6 &&
+    pairRanks.length === 1 &&
+    !hasBigger &&
+    !hasStraight &&
+    !hasFlush
+  ) {
+    const pairRank = pairRanks[0]!;
+    const pair = rankCounts.get(pairRank)!;
+    const singles = others.filter((c) => c.rank !== pairRank).sort(byRankDesc);
+    const top = singles[0]!;
+    const jokerPair = [joker, top];
+    const jokerPairRank = top.rank;
+    const rest = singles.slice(1);
+    const lowPair = jokerPairRank > pairRank ? pair : jokerPair;
+    const highPair = jokerPairRank > pairRank ? jokerPair : pair;
+    const highFill =
+      jokerPairRank > pairRank ? rest : [...rest, ...[]];
+    const high = [...highPair, ...highFill.slice(0, 3)];
+    const low = lowPair;
+    if (high.length === 5 && low.length === 2 && isLegalSplit(high, low)) {
+      return {
+        high: [...high].sort(byRankDesc),
+        low: [...low].sort(byRankDesc),
+        rule: "Joker with one pair",
+        detail:
+          "The joker pairs the highest singleton, the smaller pair plays in the low hand and the bigger pair stays in the high hand.",
+      };
+    }
+  }
+
+
   const deck = createDeck().filter(
     (c) => c.suit !== "j" && !others.some((o) => o.id === c.id),
   );
