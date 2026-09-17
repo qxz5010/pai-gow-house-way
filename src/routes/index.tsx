@@ -511,7 +511,9 @@ function Index() {
 
             <div className="mt-6 flex items-center gap-2">
               <span className="text-xs text-paper/50">
-                Pick two cards for the Low Hand — the other five form the High Hand automatically.
+                {mode === "game" && speedPhase === "setup"
+                  ? "Your own hand is set below — press Start Set to begin timing player 1."
+                  : "Pick two cards for the Low Hand — the other five form the High Hand automatically."}
               </span>
               <span className="text-xs text-paper/40">Click a card in the Low Hand to take it back</span>
             </div>
