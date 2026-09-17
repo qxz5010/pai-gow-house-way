@@ -496,6 +496,9 @@ function Index() {
                         >
                           {STATUS_LABEL[entry.status]}
                         </span>
+                        {entry.outcome !== entry.actualOutcome && (
+                          <span className="text-sm font-semibold text-ribbon">Wrong call</span>
+                        )}
                         <span className="text-xs text-paper/50">
                           You called {OUTCOME_LABEL[entry.outcome]}
                           {entry.outcome !== entry.actualOutcome &&
