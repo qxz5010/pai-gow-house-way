@@ -496,7 +496,11 @@ function Index() {
                         >
                           {STATUS_LABEL[entry.status]}
                         </span>
-                        <span className="text-xs text-paper/50">{OUTCOME_LABEL[entry.outcome]}</span>
+                        <span className="text-xs text-paper/50">
+                          You called {OUTCOME_LABEL[entry.outcome]}
+                          {entry.outcome !== entry.actualOutcome &&
+                            ` · actually ${OUTCOME_LABEL[entry.actualOutcome]}`}
+                        </span>
                         <span className="ml-auto text-xs text-paper/40 tabular-nums">
                           {formatClock(entry.atMs)}
                         </span>
