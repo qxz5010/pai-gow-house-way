@@ -142,11 +142,11 @@ function Index() {
                   key={m}
                   type="button"
                   onClick={() => switchMode(m)}
-                  className={`rounded-full px-4 py-1.5 text-xs font-semibold transition-colors ${
+                  className={`rounded-full px-4 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors ${
                     mode === m ? "bg-gold text-ink" : "text-paper/60 hover:text-paper"
                   }`}
                 >
-                  {m === "training" ? "Training" : "Game"}
+                  {m === "training" ? "Accuracy Training" : "Speed Training"}
                 </button>
               ))}
             </div>
@@ -158,7 +158,7 @@ function Index() {
         <section className="py-10 sm:py-14">
           <div className="max-w-2xl">
             <p className="text-sm font-medium uppercase tracking-[0.22em] text-gold">
-              {mode === "training" ? "Training Mode" : "Game Mode · Face Up"}
+              {mode === "training" ? "Accuracy Training" : "Speed Training · Face Up"}
             </p>
             <h1 className="mt-3 text-5xl sm:text-6xl font-semibold leading-none text-balance">
               Seven cards in.
