@@ -109,28 +109,27 @@ export function PlayingCard({ card, onClick, delayMs = 0, size = "md", highlight
   const joker = card.suit === "j";
   const color = joker || isRed(card) ? "text-redsuit" : "text-blacksuit";
   const box = size === "md" ? "w-20 h-[120px] sm:w-24 sm:h-36" : "w-12 h-[68px]";
-  const glyph = size === "md" ? "text-3xl sm:text-5xl" : "text-2xl";
-  const courtGlyph = size === "md" ? "text-2xl sm:text-3xl" : "text-lg";
-  const courtText = size === "md" ? "text-[9px] sm:text-[11px]" : "text-[6px]";
-  const pipSize = size === "md" ? "text-[9px] sm:text-[11px]" : "text-[7px]";
-  const indexSize = size === "md" ? "text-[14px] sm:text-[16px]" : "text-[10px]";
-  const indexSuit = size === "md" ? "text-[11px] sm:text-[12px]" : "text-[8px]";
+  const glyph = size === "md" ? "text-4xl sm:text-5xl" : "text-2xl";
+  const pipSize = size === "md" ? "text-[13px] sm:text-[16px]" : "text-[9px]";
+  const indexSize = size === "md" ? "text-[15px] sm:text-[18px]" : "text-[10px]";
+  const indexSuit = size === "md" ? "text-[11px] sm:text-[13px]" : "text-[8px]";
   const courtName = COURT_NAME[card.rank];
+  const courtArt = COURT_ART[card.rank];
   const pips = PIP_LAYOUTS[card.rank];
+
+  const indexStack = (
+    <>
+      <span className={indexSize}>{joker ? "J" : RANK_LABEL[card.rank]}</span>
+      {!joker && <span className={indexSuit}>{SUIT_SYMBOL[card.suit]}</span>}
+    </>
+  );
+  const stackClass = `absolute flex flex-col items-center font-semibold font-card leading-none ${color}`;
   const cornerIndex = (
     <>
-      <span
-        className={`absolute top-1 left-1.5 flex flex-col items-center font-semibold font-card leading-none ${color}`}
-      >
-        <span className={indexSize}>{joker ? "J" : RANK_LABEL[card.rank]}</span>
-        {!joker && <span className={indexSuit}>{SUIT_SYMBOL[card.suit]}</span>}
-      </span>
-      <span
-        className={`absolute bottom-1 right-1.5 rotate-180 flex flex-col items-center font-semibold font-card leading-none ${color}`}
-      >
-        <span className={indexSize}>{joker ? "J" : RANK_LABEL[card.rank]}</span>
-        {!joker && <span className={indexSuit}>{SUIT_SYMBOL[card.suit]}</span>}
-      </span>
+      <span className={`${stackClass} top-1 left-1`}>{indexStack}</span>
+      <span className={`${stackClass} top-1 right-1`}>{indexStack}</span>
+      <span className={`${stackClass} bottom-1 left-1 rotate-180`}>{indexStack}</span>
+      <span className={`${stackClass} bottom-1 right-1 rotate-180`}>{indexStack}</span>
     </>
   );
 
@@ -159,27 +158,27 @@ export function PlayingCard({ card, onClick, delayMs = 0, size = "md", highlight
             loading="lazy"
             className={size === "md" ? "w-14 sm:w-16 h-auto" : "w-8 h-auto"}
           />
+        ) : courtArt ? (
+          <img
+            src={courtArt}
+            alt=""
+            loading="lazy"
+            className={size === "md" ? "h-[76%] w-auto" : "h-[72%] w-auto"}
+          />
         ) : pips ? (
           pips.map(([x, y, flip], i) => (
             <span
               key={i}
-              className={`absolute ${pipSize} font-card leading-none ${color} ${flip ? "rotate-180" : ""}`}
-              style={{ left: `${x}%`, top: `${y}%`, transform: `translate(-50%, -50%)${flip ? " rotate(180deg)" : ""}` }}
+              className={`absolute ${pipSize} font-card leading-none ${color}`}
+              style={{
+                left: `${x}%`,
+                top: `${y}%`,
+                transform: `translate(-50%, -50%)${flip ? " rotate(180deg)" : ""}`,
+              }}
             >
               {SUIT_SYMBOL[card.suit]}
             </span>
           ))
-        ) : courtName ? (
-          <span className="flex flex-col items-center leading-none">
-            <span className={`${courtGlyph} font-card leading-none ${color}`}>
-              {SUIT_SYMBOL[card.suit]}
-            </span>
-            <span
-              className={`mt-1 font-card font-semibold uppercase tracking-[0.12em] ${courtText} ${color}`}
-            >
-              {courtName}
-            </span>
-          </span>
         ) : (
           <span className={`${glyph} font-card leading-none ${color}`}>{SUIT_SYMBOL[card.suit]}</span>
         )}
