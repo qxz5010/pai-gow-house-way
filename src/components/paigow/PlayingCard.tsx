@@ -125,16 +125,7 @@ export function PlayingCard({ card, onClick, delayMs = 0, size = "md", highlight
           onClick ? "cursor-pointer hover:-translate-y-1.5" : "cursor-default"
         } ${highlighted ? "ring-2 ring-gold" : "ring-1 ring-black/5"}`}
       >
-        <span
-          className={`absolute top-1.5 left-2 text-xs font-semibold font-card leading-none ${color}`}
-        >
-          {joker ? "J" : RANK_LABEL[card.rank]}
-        </span>
-        <span
-          className={`absolute bottom-1.5 right-2 rotate-180 text-xs font-semibold font-card leading-none ${color}`}
-        >
-          {joker ? "J" : RANK_LABEL[card.rank]}
-        </span>
+        {cornerIndex}
         {joker ? (
           <img
             src={jokerImg}
