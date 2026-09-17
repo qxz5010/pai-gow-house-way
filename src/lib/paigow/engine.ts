@@ -34,6 +34,14 @@ export const SUIT_SYMBOL: Record<Suit, string> = {
   j: "★",
 };
 
+export const SUIT_NAME: Record<Suit, string> = {
+  s: "Spades",
+  h: "Hearts",
+  d: "Diamonds",
+  c: "Clubs",
+  j: "Joker",
+};
+
 export function rankLabel(rank: number) {
   return RANK_LABEL[rank] ?? String(rank);
 }

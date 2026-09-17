@@ -1,4 +1,4 @@
-import { RANK_LABEL, SUIT_SYMBOL, isRed, type Card } from "@/lib/paigow/engine";
+import { RANK_LABEL, SUIT_NAME, SUIT_SYMBOL, isRed, type Card } from "@/lib/paigow/engine";
 import jokerImg from "@/assets/joker.png";
 
 interface Props {
@@ -8,6 +8,13 @@ interface Props {
   size?: "md" | "sm";
   highlighted?: boolean;
 }
+
+// Full titles shown on the face of court cards.
+const COURT_NAME: Record<number, string> = {
+  11: "Jack",
+  12: "Queen",
+  13: "King",
+};
 
 // Classic pip layouts for ranks 2-10. Each pip: [x%, y%, flipped].
 // Flipped pips are rotated 180 so they point toward the card center,
@@ -93,9 +100,12 @@ export function PlayingCard({ card, onClick, delayMs = 0, size = "md", highlight
   const color = joker || isRed(card) ? "text-redsuit" : "text-blacksuit";
   const box = size === "md" ? "w-20 h-[120px] sm:w-24 sm:h-36" : "w-12 h-[68px]";
   const glyph = size === "md" ? "text-3xl sm:text-5xl" : "text-2xl";
+  const courtGlyph = size === "md" ? "text-2xl sm:text-3xl" : "text-lg";
+  const courtText = size === "md" ? "text-[9px] sm:text-[11px]" : "text-[6px]";
   const pipSize = size === "md" ? "text-[9px] sm:text-[11px]" : "text-[7px]";
-  const indexSize = size === "md" ? "text-[11px] sm:text-xs" : "text-[8px]";
-  const indexSuit = size === "md" ? "text-[9px] sm:text-[10px]" : "text-[7px]";
+  const indexSize = size === "md" ? "text-[14px] sm:text-[16px]" : "text-[10px]";
+  const indexSuit = size === "md" ? "text-[11px] sm:text-[12px]" : "text-[8px]";
+  const courtName = COURT_NAME[card.rank];
   const pips = PIP_LAYOUTS[card.rank];
   const cornerIndex = (
     <>
@@ -120,7 +130,13 @@ export function PlayingCard({ card, onClick, delayMs = 0, size = "md", highlight
         type="button"
         onClick={onClick}
         disabled={!onClick}
-        aria-label={joker ? "Joker" : `${RANK_LABEL[card.rank]} ${SUIT_SYMBOL[card.suit]}`}
+        aria-label={
+          joker
+            ? "Joker"
+            : courtName
+              ? `${courtName} of ${SUIT_NAME[card.suit]}`
+              : `${RANK_LABEL[card.rank]} ${SUIT_SYMBOL[card.suit]}`
+        }
         className={`${box} rounded-[10px] bg-paper shadow-lg grid place-items-center relative overflow-hidden transition-transform duration-200 ${
           onClick ? "cursor-pointer hover:-translate-y-1.5" : "cursor-default"
         } ${highlighted ? "ring-2 ring-gold" : "ring-1 ring-black/5"}`}
@@ -143,6 +159,17 @@ export function PlayingCard({ card, onClick, delayMs = 0, size = "md", highlight
               {SUIT_SYMBOL[card.suit]}
             </span>
           ))
+        ) : courtName ? (
+          <span className="flex flex-col items-center leading-none">
+            <span className={`${courtGlyph} font-card leading-none ${color}`}>
+              {SUIT_SYMBOL[card.suit]}
+            </span>
+            <span
+              className={`mt-1 font-card font-semibold uppercase tracking-[0.12em] ${courtText} ${color}`}
+            >
+              {courtName}
+            </span>
+          </span>
         ) : (
           <span className={`${glyph} font-card leading-none ${color}`}>{SUIT_SYMBOL[card.suit]}</span>
         )}
