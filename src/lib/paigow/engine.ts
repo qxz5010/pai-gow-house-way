@@ -88,7 +88,7 @@ export function dealTable(): { player: Card[]; dealer: Card[] } {
   return { player: sort(deck.slice(0, 7)), dealer: sort(deck.slice(7, 14)) };
 }
 
-/** Joker plays as an ace unless it is completing a straight or flush. */
+/** Sorting rank only: the joker is fully wild and sorts as an ace. */
 export function effRank(card: Card) {
   return card.suit === "j" ? 14 : card.rank;
 }
@@ -162,7 +162,7 @@ function evaluatePlain5(cards: Card[]): HandValue {
   return { cat: 0, tie: unique, name: catName(0) };
 }
 
-/** Evaluate a 5-card hand, resolving the joker as a semi-wild card. */
+/** Evaluate a 5-card hand. The joker is fully wild: it becomes any card. */
 export function evaluate5(cards: Card[]): HandValue {
   const jokerIndex = cards.findIndex((c) => c.suit === "j");
   if (jokerIndex === -1) return evaluatePlain5(cards);
@@ -173,15 +173,18 @@ export function evaluate5(cards: Card[]): HandValue {
   for (const sub of deck) {
     if (others.some((c) => c.id === sub.id)) continue;
     const value = evaluatePlain5([...others, sub]);
-    // Joker is only wild for straights/flushes; otherwise it plays as an ace.
-    const legal = sub.rank === 14 || value.cat === 4 || value.cat === 5 || value.cat === 8;
-    if (!legal) continue;
     if (!best || compareValue(value, best) > 0) best = value;
   }
   return best ?? evaluatePlain5([...others, { id: "14s", rank: 14, suit: "s" }]);
 }
 
 export function evaluate2(cards: Card[]): HandValue {
+  // Fully wild joker: it copies the other card to make a pair.
+  if (cards.length === 2 && cards.some((c) => c.suit === "j")) {
+    const other = cards.find((c) => c.suit !== "j");
+    const r = other ? other.rank : 14;
+    return { cat: 1, tie: [r, r], name: `Pair of ${rankLabel(r)}s` };
+  }
   const ranks = cards.map(effRank).sort((a, b) => b - a);
   const first = ranks[0] ?? 0;
   const second = ranks[1] ?? 0;
@@ -193,6 +196,7 @@ export function evaluate2(cards: Card[]): HandValue {
     name: `${rankLabel(first)} / ${rankLabel(second)} High`,
   };
 }
+
 
 /** A split is legal when the 5-card hand outranks the 2-card hand. */
 export function isLegalSplit(high: Card[], low: Card[]) {
@@ -318,12 +322,47 @@ function finish(high: Card[], low: Card[], rule: string, detail: string, all: Ca
 }
 
 /**
- * Standard-style House Way for Face Up Pai Gow Poker.
- * Returns the recommended split plus the rule that produced it.
+ * Standard-style House Way. The joker is fully wild: we try it as every card
+ * left in the deck and keep the strongest resulting split.
  */
 export function houseWay(cards: Card[]): Split {
+  const jokerIndex = cards.findIndex((c) => c.suit === "j");
+  if (jokerIndex === -1) return houseWayPlain(cards);
+
+  const joker = cards[jokerIndex]!;
+  const others = cards.filter((_, i) => i !== jokerIndex);
+  const deck = createDeck().filter(
+    (c) => c.suit !== "j" && !others.some((o) => o.id === c.id),
+  );
+  let best: { split: Split; h: HandValue; l: HandValue } | null = null;
+  for (const sub of deck) {
+    const raw = houseWayPlain([...others, sub]);
+    const swap = (list: Card[]) => list.map((c) => (c.id === sub.id ? joker : c));
+    const split: Split = { ...raw, high: swap(raw.high), low: swap(raw.low) };
+    if (!isLegalSplit(split.high, split.low)) continue;
+    const h = evaluate5(split.high);
+    const l = evaluate2(split.low);
+    const hDiff = best ? compareValue(h, best.h) : 1;
+    if (!best || hDiff > 0 || (hDiff === 0 && compareValue(l, best.l) > 0)) {
+      best = { split, h, l };
+    }
+  }
+  if (best) return best.split;
+  const fb = bestLegal(cards);
+  return {
+    high: [...fb.high].sort(byRankDesc),
+    low: [...fb.low].sort(byRankDesc),
+    rule: "Best legal split",
+    detail:
+      "The joker plays as any card here, so the split maximizes the low hand while keeping the high hand at least as strong.",
+  };
+}
+
+function houseWayPlain(cards: Card[]): Split {
   const a = analyze(cards);
   const s = a.sorted;
+
+
 
   // 五条 A（含鬼牌）
   if (a.quints.length) {
