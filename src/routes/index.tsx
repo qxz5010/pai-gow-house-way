@@ -113,7 +113,7 @@ function PlayerCardSpread({ cards = [], faceDown = false, onCardClick, poppedIds
               <PlayingCard
                 card={card}
                 delayMs={50 + i * 70}
-                highlighted={popped}
+                highlighted={popped === true}
                 onClick={onCardClick ? () => onCardClick(card) : undefined}
               />
             )}
