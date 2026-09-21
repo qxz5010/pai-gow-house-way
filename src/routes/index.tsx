@@ -693,15 +693,19 @@ function Index() {
             </div>
 
 
-            {!(mode === "game" && speedPhase === "running" && complete) && (
+            {(
               <>
                 <div className="flex justify-center min-h-28 sm:min-h-32">
                   {mode === "game" && speedPhase === "setup" ? (
                     <PlayerCardSpread faceDown />
+                  ) : mode === "game" && speedPhase === "running" ? (
+                    <PlayerCardSpread
+                      cards={hand}
+                      poppedIds={lowIds}
+                      onCardClick={(card) => (lowIds.has(card.id) ? remove(card) : place(card))}
+                    />
                   ) : tray.length === 0 ? (
                     <span className="self-center text-sm text-paper/40">Low Hand picked — High Hand is set</span>
-                  ) : mode === "game" && speedPhase === "running" ? (
-                    <PlayerCardSpread cards={tray} onCardClick={place} />
                   ) : (
                     tray.map((card, i) => (
                       <PlayingCard
