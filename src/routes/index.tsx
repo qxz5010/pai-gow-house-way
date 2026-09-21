@@ -80,26 +80,32 @@ interface PlayerCardSpreadProps {
   cards?: Card[];
   faceDown?: boolean;
   onCardClick?: ((card: Card) => void) | undefined;
+  poppedIds?: Set<string>;
 }
 
 // Casino-style right-to-left dealer spread from the player's viewpoint: the
 // first card stays visible and every overlapping card exposes half its face.
-function PlayerCardSpread({ cards = [], faceDown = false, onCardClick }: PlayerCardSpreadProps) {
+// Cards whose id is in poppedIds are raised out of the spread — how a dealer
+// lifts the two low cards before calling the result.
+function PlayerCardSpread({ cards = [], faceDown = false, onCardClick, poppedIds }: PlayerCardSpreadProps) {
   const count = faceDown ? 7 : cards.length;
 
   return (
     <div
-      className="flex w-fit max-w-full items-start justify-center py-2 pr-1"
+      className="flex w-fit max-w-full items-start justify-center py-2 pr-1 pt-6"
       role="group"
       aria-label={faceDown ? "Seven face-down player cards" : "Player cards in casino spread"}
     >
       {Array.from({ length: count }, (_, i) => {
         const card = cards[i];
+        const popped = card ? poppedIds?.has(card.id) : false;
         return (
           <div
             key={card?.id ?? `card-back-${i}`}
-            className={i === 0 ? "relative" : "relative -ml-10 sm:-ml-12"}
-            style={{ zIndex: count - i }}
+            className={`${i === 0 ? "relative" : "relative -ml-10 sm:-ml-12"} transition-transform duration-200 ${
+              popped ? "-translate-y-5" : ""
+            }`}
+            style={{ zIndex: popped ? count + 1 : count - i }}
           >
             {faceDown || !card ? (
               <CardBack delayMs={50 + i * 70} />
@@ -107,6 +113,7 @@ function PlayerCardSpread({ cards = [], faceDown = false, onCardClick }: PlayerC
               <PlayingCard
                 card={card}
                 delayMs={50 + i * 70}
+                highlighted={popped === true}
                 onClick={onCardClick ? () => onCardClick(card) : undefined}
               />
             )}
@@ -686,15 +693,19 @@ function Index() {
             </div>
 
 
-            {!(mode === "game" && speedPhase === "running" && complete) && (
+            {(
               <>
                 <div className="flex justify-center min-h-28 sm:min-h-32">
                   {mode === "game" && speedPhase === "setup" ? (
                     <PlayerCardSpread faceDown />
+                  ) : mode === "game" && speedPhase === "running" ? (
+                    <PlayerCardSpread
+                      cards={hand}
+                      poppedIds={lowIds}
+                      onCardClick={(card) => (lowIds.has(card.id) ? remove(card) : place(card))}
+                    />
                   ) : tray.length === 0 ? (
                     <span className="self-center text-sm text-paper/40">Low Hand picked — High Hand is set</span>
-                  ) : mode === "game" && speedPhase === "running" ? (
-                    <PlayerCardSpread cards={tray} onCardClick={place} />
                   ) : (
                     tray.map((card, i) => (
                       <PlayingCard
@@ -720,7 +731,7 @@ function Index() {
               </>
             )}
 
-            {complete && (
+            {complete && !(mode === "game" && speedPhase === "running") && (
               <div className="mt-6 flex flex-wrap items-start justify-center gap-8 sm:gap-14">
                 <div>
                   <p className="text-xs font-semibold uppercase tracking-[0.16em] text-paper/50 text-center">
