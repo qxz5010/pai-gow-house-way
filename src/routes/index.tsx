@@ -731,7 +731,7 @@ function Index() {
               </>
             )}
 
-            {complete && (
+            {complete && !(mode === "game" && speedPhase === "running") && (
               <div className="mt-6 flex flex-wrap items-start justify-center gap-8 sm:gap-14">
                 <div>
                   <p className="text-xs font-semibold uppercase tracking-[0.16em] text-paper/50 text-center">
