@@ -41,6 +41,13 @@ type Mode = "training" | "game";
 const SPEED_SET_SIZE = 7;
 const SPEED_LIMIT_MS = 35_000;
 
+const TWO_PAIR_ROWS = [
+  { highest: "A / K / Q", keepTogether: "Never — split the pairs" },
+  { highest: "J / 10 / 9", keepTogether: "A among the single cards" },
+  { highest: "8 / 7 / 6", keepTogether: "A or K among the single cards" },
+  { highest: "5 / 4 / 3", keepTogether: "A, K, or Q among the single cards" },
+];
+
 function formatClock(ms: number) {
   const total = ms / 1000;
   return `${total.toFixed(1)}s`;
@@ -1014,7 +1021,34 @@ function Index() {
                 className="rounded-2xl bg-felt-light/30 ring-1 ring-white/10 p-5"
               >
                 <p className="text-base font-semibold text-gold">{rule.type}</p>
-                <p className="mt-1 text-sm text-paper/70 text-pretty">{rule.action}</p>
+                {!jokerRules && rule.type === "Two Pair" ? (
+                  <div className="mt-3">
+                    <table className="w-full table-fixed text-left text-sm text-paper/80">
+                      <thead className="text-xs font-semibold text-gold/80">
+                        <tr className="border-b border-paper/20">
+                          <th scope="col" className="w-[34%] pb-2 pr-3 align-top">Highest pair</th>
+                          <th scope="col" className="pb-2 align-top">Keep both pairs high when</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {TWO_PAIR_ROWS.map((row) => (
+                          <tr key={row.highest} className="border-b border-paper/10 last:border-0">
+                            <th scope="row" className="py-2.5 pr-3 align-top font-semibold text-paper">
+                              {row.highest}
+                            </th>
+                            <td className="py-2.5 align-top">{row.keepTogether}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                    <p className="mt-3 border-t border-paper/20 pt-3 text-sm text-paper/70">
+                      <span className="font-semibold text-paper">Both pairs high:</span> the two highest single cards go low.
+                      {" "}<span className="font-semibold text-paper">Otherwise:</span> higher pair high, lower pair low.
+                    </p>
+                  </div>
+                ) : (
+                  <p className="mt-1 text-sm text-paper/70 text-pretty">{rule.action}</p>
+                )}
               </div>
             ))}
           </div>
