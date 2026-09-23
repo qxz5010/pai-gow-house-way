@@ -647,7 +647,7 @@ export const HOUSE_WAY_RULES: RuleEntry[] = [
   {
     type: "Two Pair",
     action:
-      "Usually split with the big pair staying high; keep both pairs together only when they're small and you hold a K or A kicker.",
+      "Highest pair A, K, or Q: put the higher pair in the High Hand and the lower pair in the Low Hand. Highest pair J, 10, or 9: keep both pairs in the High Hand if a remaining single card is an A. Highest pair 8, 7, or 6: keep both pairs high if a remaining single card is an A or K. Highest pair 5, 4, or 3: keep both pairs high if a remaining single card is an A, K, or Q. When keeping both pairs high, put the highest and second-highest single cards in the Low Hand; otherwise split, with the higher pair high and lower pair low.",
   },
   {
     type: "Three Pairs",
