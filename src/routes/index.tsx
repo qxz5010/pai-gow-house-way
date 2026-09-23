@@ -984,10 +984,29 @@ function Index() {
           <div className="max-w-2xl mb-6">
             <p className="text-sm font-medium uppercase tracking-[0.22em] text-gold">House Way Cheat Sheet</p>
             <h2 className="mt-2 text-3xl font-semibold text-balance">How to Split Each Hand Type</h2>
+            <div className="mt-4 inline-flex rounded-full bg-black/30 p-1 ring-1 ring-white/10">
+              {([
+                { key: false, label: "Without Joker" },
+                { key: true, label: "With Joker" },
+              ] as const).map((opt) => (
+                <button
+                  key={opt.label}
+                  type="button"
+                  onClick={() => setJokerRules(opt.key)}
+                  className={`rounded-full px-4 py-1.5 text-sm font-semibold transition-colors ${
+                    jokerRules === opt.key
+                      ? "bg-gold text-ink"
+                      : "text-paper/60 hover:text-paper"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {HOUSE_WAY_RULES.map((rule) => (
+            {(jokerRules ? HOUSE_WAY_RULES_JOKER : HOUSE_WAY_RULES).map((rule) => (
               <div
                 key={rule.type}
                 className="rounded-2xl bg-felt-light/30 ring-1 ring-white/10 p-5"
