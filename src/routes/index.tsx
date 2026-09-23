@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { PlayingCard, CardBack } from "@/components/paigow/PlayingCard";
 import {
   HOUSE_WAY_RULES,
+  HOUSE_WAY_RULES_JOKER,
   cardLabel,
   compareToHouseWay,
   createDeck,
@@ -177,6 +178,7 @@ function Index() {
 
   const lowIds = useMemo(() => new Set(low.map((c) => c.id)), [low]);
   const tray = hand.filter((c) => !lowIds.has(c.id));
+  const [jokerRules, setJokerRules] = useState(false);
   const high = useMemo(
     () => (low.length === 2 ? hand.filter((c) => !lowIds.has(c.id)) : []),
     [hand, lowIds, low.length],
