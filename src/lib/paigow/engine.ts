@@ -673,6 +673,34 @@ export const HOUSE_WAY_RULES: RuleEntry[] = [
   },
 ];
 
+export const HOUSE_WAY_RULES_JOKER: RuleEntry[] = [
+  {
+    type: "Joker Basics",
+    action:
+      "The joker is fully wild — it becomes any card in the deck. Always check the strongest hand it can complete before splitting.",
+  },
+  {
+    type: "Joker + Six Singletons",
+    action:
+      "No pair, straight, or flush available: the largest and third-largest cards go low; the joker pairs the second-largest card in the high hand.",
+  },
+  {
+    type: "Joker + One Pair",
+    action:
+      "No straight or flush available: the joker pairs the highest singleton. The smaller pair plays low, the bigger pair stays in the high hand.",
+  },
+  {
+    type: "Joker + Straight / Flush",
+    action:
+      "The joker completes the strongest straight, flush, or straight flush in the high hand; the two best remaining cards go low.",
+  },
+  {
+    type: "Five Aces (Joker + Four Aces)",
+    action:
+      "Split them: three aces stay in the high hand and two aces go low — both hands stay monster-strong.",
+  },
+];
+
 export type Outcome = "win" | "lose" | "push";
 
 export interface Settlement {
