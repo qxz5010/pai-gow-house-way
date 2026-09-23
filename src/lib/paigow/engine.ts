@@ -675,29 +675,29 @@ export const HOUSE_WAY_RULES: RuleEntry[] = [
 
 export const HOUSE_WAY_RULES_JOKER: RuleEntry[] = [
   {
-    type: "Joker Basics",
+    type: "High Card",
     action:
-      "The joker is fully wild — it becomes any card in the deck. Always check the strongest hand it can complete before splitting.",
+      "With no pair, straight, or flush, put the highest and third-highest single cards in the Low Hand. The joker pairs the second-highest card in the High Hand.",
   },
   {
-    type: "Joker + Six Singletons",
+    type: "One Pair",
     action:
-      "No pair, straight, or flush available: the largest and third-largest cards go low; the joker pairs the second-largest card in the high hand.",
+      "Pair the joker with the highest single card. Put the smaller pair in the Low Hand and the bigger pair in the High Hand.",
   },
   {
-    type: "Joker + One Pair",
+    type: "Two Pair",
     action:
-      "No straight or flush available: the joker pairs the highest singleton. The smaller pair plays low, the bigger pair stays in the high hand.",
+      "Put the highest pair in the Low Hand. If that pair uses the joker, the two smaller natural pairs stay in the High Hand. Otherwise, the joker turns the smaller pair in the High Hand into three of a kind.",
   },
   {
-    type: "Joker + Straight / Flush",
+    type: "Three Pairs",
     action:
-      "The joker completes the strongest straight, flush, or straight flush in the high hand; the two best remaining cards go low.",
+      "Put the highest pair in the Low Hand. The joker turns the two remaining pairs into a full house in the High Hand.",
   },
   {
-    type: "Five Aces (Joker + Four Aces)",
+    type: "Three of a Kind",
     action:
-      "Split them: three aces stay in the high hand and two aces go low — both hands stay monster-strong.",
+      "With three aces, put one ace and the joker in the Low Hand. Keep the other two aces in the High Hand.",
   },
 ];
 
