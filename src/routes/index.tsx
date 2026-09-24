@@ -952,24 +952,30 @@ function Index() {
               <button
                 type="button"
                 onClick={useHouseWay}
-                className="rounded-full bg-white/5 hover:bg-white/10 transition-colors py-3 px-5 text-base font-medium text-paper/80 ring-1 ring-white/10"
+                disabled={mode === "training" && (result !== null || accDone !== null)}
+                className="rounded-full bg-white/5 hover:bg-white/10 disabled:opacity-40 transition-colors py-3 px-5 text-base font-medium text-paper/80 ring-1 ring-white/10"
               >
                 Set House Way
               </button>
               <button
                 type="button"
                 onClick={() => reset()}
-                className="rounded-full bg-white/5 hover:bg-white/10 transition-colors py-3 px-5 text-base font-medium text-paper/80 ring-1 ring-white/10"
+                disabled={mode === "training" && (result !== null || accDone !== null)}
+                className="rounded-full bg-white/5 hover:bg-white/10 disabled:opacity-40 transition-colors py-3 px-5 text-base font-medium text-paper/80 ring-1 ring-white/10"
               >
                 Clear Hands
               </button>
-              {mode === "training" && (
+              {mode === "training" && !accDone && (
                 <button
                   type="button"
                   onClick={deal}
-                  className="rounded-full bg-white/5 hover:bg-white/10 transition-colors py-3 px-5 text-base font-medium text-paper/80 ring-1 ring-white/10"
+                  className={`rounded-full transition-all py-3 px-6 text-base font-semibold ring-1 ring-white/10 ${
+                    result
+                      ? "bg-gold hover:brightness-110 text-ink"
+                      : "bg-white/5 hover:bg-white/10 font-medium text-paper/80"
+                  }`}
                 >
-                  Deal Again
+                  {result ? "Next Question" : "Skip This Hand"}
                 </button>
               )}
             </div>
