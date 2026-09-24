@@ -656,7 +656,7 @@ export const HOUSE_WAY_RULES: RuleEntry[] = [
   {
     type: "Three of a Kind",
     action:
-      "When the hand's best made type is three of a kind (no four of a kind, straight, flush, straight flush, or full house): only trip aces split — one ace plus the highest single card go to the Low Hand, the pair of aces stays high. Any trips below AAA always stay together in the High Hand; the Low Hand takes the two highest remaining cards.",
+      "Trips stay together in the High Hand; the Low Hand takes the two highest remaining cards. Only trip aces split — one ace and the highest single card go low, the pair of aces stays high.",
   },
   {
     type: "Straight / Flush / Straight Flush",
