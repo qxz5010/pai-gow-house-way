@@ -308,6 +308,7 @@ function Index() {
 
   function place(card: Card) {
     if (showdown) return;
+    if (mode === "training" && (result !== null || accDone)) return;
     if (mode === "game" && speedPhase === "setup") return;
     if (low.length < 2) {
       setLow((prev) => [...prev, card].sort((a, b) => effRank(b) - effRank(a)));
@@ -316,6 +317,7 @@ function Index() {
 
   function remove(card: Card) {
     if (showdown) return;
+    if (mode === "training" && (result !== null || accDone)) return;
     setLow((prev) => prev.filter((c) => c.id !== card.id));
   }
 
@@ -339,6 +341,7 @@ function Index() {
 
   function deal() {
     reset();
+    accCountedRef.current = false;
     if (mode === "game" && dealerOwn.length === 7) {
       const used = new Set(dealerOwn.map((c) => c.id));
       const rest = createDeck().filter((c) => !used.has(c.id));
@@ -395,6 +398,7 @@ function Index() {
     setSetErrors(0);
     setSetLog([]);
     setScore({ win: 0, lose: 0, push: 0 });
+    resetAccTest();
     if (next === "game") {
       newDealerHand();
     } else {
@@ -404,6 +408,7 @@ function Index() {
 
   function useHouseWay() {
     if (showdown || !house) return;
+    if (mode === "training" && (result !== null || accDone)) return;
     if (mode === "game" && speedPhase === "setup") return;
     setLow(house.low);
     setShowHouse(true);
