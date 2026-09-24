@@ -40,6 +40,8 @@ type Mode = "training" | "game";
 
 const SPEED_SET_SIZE = 7;
 const SPEED_LIMIT_MS = 35_000;
+const ACC_QUESTIONS = 100;
+const ACC_MAX_WRONG = 6;
 
 const TWO_PAIR_ROWS = [
   { highest: "A / K / Q", keepTogether: "Never — split the pairs" },
@@ -161,6 +163,12 @@ function Index() {
   );
   const [setLog, setSetLog] = useState<SetEntry[]>([]);
   const [now, setNow] = useState(() => Date.now());
+
+  // Accuracy mode: a 100-question test, more than ACC_MAX_WRONG wrong = fail
+  const [accAnswered, setAccAnswered] = useState(0);
+  const [accWrong, setAccWrong] = useState(0);
+  const [accDone, setAccDone] = useState<{ answered: number; wrong: number; passed: boolean } | null>(null);
+  const accCountedRef = useRef(false);
 
   useEffect(() => {
     if (mode !== "game" || setStart === null || setResult) return;
