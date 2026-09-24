@@ -40,6 +40,8 @@ type Mode = "training" | "game";
 
 const SPEED_SET_SIZE = 7;
 const SPEED_LIMIT_MS = 35_000;
+const ACC_QUESTIONS = 100;
+const ACC_MAX_WRONG = 6;
 
 const TWO_PAIR_ROWS = [
   { highest: "A / K / Q", keepTogether: "Never — split the pairs" },
@@ -162,6 +164,12 @@ function Index() {
   const [setLog, setSetLog] = useState<SetEntry[]>([]);
   const [now, setNow] = useState(() => Date.now());
 
+  // Accuracy mode: a 100-question test, more than ACC_MAX_WRONG wrong = fail
+  const [accAnswered, setAccAnswered] = useState(0);
+  const [accWrong, setAccWrong] = useState(0);
+  const [accDone, setAccDone] = useState<{ answered: number; wrong: number; passed: boolean } | null>(null);
+  const accCountedRef = useRef(false);
+
   useEffect(() => {
     if (mode !== "game" || setStart === null || setResult) return;
     const id = window.setInterval(() => setNow(Date.now()), 100);
@@ -229,6 +237,28 @@ function Index() {
       ? settle(high, low, dealerSplit.high, dealerSplit.low)
       : null;
 
+  // Accuracy test: score each hand once, the moment the split is complete.
+  // Foul splits count as wrong. The test ends at 100 answers, or early once
+  // passing is no longer possible (more than ACC_MAX_WRONG wrong).
+  useEffect(() => {
+    if (mode !== "training" || !result || accDone || accCountedRef.current) return;
+    accCountedRef.current = true;
+    const wrong = accWrong + (result.same ? 0 : 1);
+    const answered = accAnswered + 1;
+    setAccWrong(wrong);
+    setAccAnswered(answered);
+    if (wrong > ACC_MAX_WRONG || answered >= ACC_QUESTIONS) {
+      setAccDone({ answered, wrong, passed: wrong <= ACC_MAX_WRONG });
+    }
+  }, [mode, result, accDone, accWrong, accAnswered]);
+
+  function resetAccTest() {
+    setAccAnswered(0);
+    setAccWrong(0);
+    setAccDone(null);
+    accCountedRef.current = false;
+  }
+
   // The call buttons sit in the gap between the player's cards and the dealer's.
   // On short screens that gap can fall out of view, so centre it when it appears.
   const callRef = useRef<HTMLDivElement>(null);
@@ -278,6 +308,7 @@ function Index() {
 
   function place(card: Card) {
     if (showdown) return;
+    if (mode === "training" && (result !== null || accDone)) return;
     if (mode === "game" && speedPhase === "setup") return;
     if (low.length < 2) {
       setLow((prev) => [...prev, card].sort((a, b) => effRank(b) - effRank(a)));
@@ -286,6 +317,7 @@ function Index() {
 
   function remove(card: Card) {
     if (showdown) return;
+    if (mode === "training" && (result !== null || accDone)) return;
     setLow((prev) => prev.filter((c) => c.id !== card.id));
   }
 
@@ -309,6 +341,7 @@ function Index() {
 
   function deal() {
     reset();
+    accCountedRef.current = false;
     if (mode === "game" && dealerOwn.length === 7) {
       const used = new Set(dealerOwn.map((c) => c.id));
       const rest = createDeck().filter((c) => !used.has(c.id));
@@ -365,6 +398,7 @@ function Index() {
     setSetErrors(0);
     setSetLog([]);
     setScore({ win: 0, lose: 0, push: 0 });
+    resetAccTest();
     if (next === "game") {
       newDealerHand();
     } else {
@@ -374,6 +408,7 @@ function Index() {
 
   function useHouseWay() {
     if (showdown || !house) return;
+    if (mode === "training" && (result !== null || accDone)) return;
     if (mode === "game" && speedPhase === "setup") return;
     setLow(house.low);
     setShowHouse(true);
@@ -441,7 +476,7 @@ function Index() {
             </h1>
             <p className="mt-4 text-base text-paper/70 text-pretty max-w-[56ch]">
               {mode === "training"
-                ? "Only your seven cards are on the table. Split them into a five-card high hand and a two-card low hand, then check your answer against the official House Way, rule by rule."
+                ? `A ${ACC_QUESTIONS}-hand test: split each deal into a five-card high hand and a two-card low hand and check it against the official House Way. More than ${ACC_MAX_WRONG} mistakes and the test is not passed.`
                 : "You are the dealer. Set your own hand first, then the clock starts: split seven player hands by the House Way, one after another, and see how each one compares with your hand."}
             </p>
           </div>
@@ -450,6 +485,67 @@ function Index() {
         <section className="relative rounded-[28px] felt-sheen ring-1 ring-white/10 shadow-[0_40px_80px_-30px_rgba(0,0,0,0.8)] overflow-hidden">
           <div className="absolute inset-3 rounded-[20px] border border-white/10 pointer-events-none" />
           <div className="relative px-5 sm:px-8 py-8 sm:py-10">
+            {mode === "training" && (
+            <>
+            <div className="mb-5 rounded-2xl bg-felt-deep/50 ring-1 ring-white/10 p-4 flex flex-wrap items-center gap-4">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-paper/50">
+                  Accuracy Test · {ACC_QUESTIONS} Hands · Up to {ACC_MAX_WRONG} wrong allowed
+                </p>
+                <p className="font-card text-4xl font-semibold leading-none tabular-nums text-paper">
+                  {Math.min(accAnswered + (accDone || result ? 0 : 1), ACC_QUESTIONS)}
+                  <span className="text-paper/40 text-2xl"> / {ACC_QUESTIONS}</span>
+                </p>
+                <p className="mt-1 text-xs text-paper/45">
+                  {accDone ? "Test finished" : result ? "Answered — deal the next hand" : "Current question"}
+                </p>
+              </div>
+              <div className="h-10 w-px bg-white/10" />
+              <div className="text-sm text-paper/70">
+                <p>
+                  Wrong{" "}
+                  <span className={`font-semibold ${accWrong > 0 ? "text-ribbon" : "text-gold"}`}>
+                    {accWrong}
+                  </span>{" "}
+                  of {ACC_MAX_WRONG} allowed
+                </p>
+                <p className="mt-1 text-xs text-paper/50">
+                  Correct so far: <span className="font-semibold text-paper/80">{accAnswered - accWrong}</span>
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  resetAccTest();
+                  deal();
+                }}
+                className="ml-auto rounded-full bg-white/5 hover:bg-white/10 transition-colors py-2 px-4 text-sm font-medium text-paper/80 ring-1 ring-white/10"
+              >
+                Restart Test
+              </button>
+            </div>
+
+            {accDone && (
+              <div
+                className={`mb-5 rounded-2xl p-5 ring-1 ${
+                  accDone.passed ? "bg-gold/15 ring-gold/40" : "bg-ribbon/20 ring-ribbon/40"
+                }`}
+              >
+                <p className={`text-2xl font-semibold ${accDone.passed ? "text-gold" : "text-paper"}`}>
+                  {accDone.passed ? "Test passed." : "Test not passed."}
+                </p>
+                <p className="mt-2 text-sm text-paper/70 max-w-[70ch] text-pretty">
+                  {accDone.answered} {accDone.answered === 1 ? "hand" : "hands"} answered with{" "}
+                  <span className="font-semibold text-ribbon">{accDone.wrong}</span>{" "}
+                  {accDone.wrong === 1 ? "mistake" : "mistakes"}.{" "}
+                  {accDone.passed
+                    ? `At most ${ACC_MAX_WRONG} mistakes are allowed — well played.`
+                    : `More than ${ACC_MAX_WRONG} mistakes — press Restart Test to try the full ${ACC_QUESTIONS} hands again.`}
+                </p>
+              </div>
+            )}
+            </>
+            )}
             {mode === "game" && (
             <>
             <div
@@ -856,24 +952,30 @@ function Index() {
               <button
                 type="button"
                 onClick={useHouseWay}
-                className="rounded-full bg-white/5 hover:bg-white/10 transition-colors py-3 px-5 text-base font-medium text-paper/80 ring-1 ring-white/10"
+                disabled={mode === "training" && (result !== null || accDone !== null)}
+                className="rounded-full bg-white/5 hover:bg-white/10 disabled:opacity-40 transition-colors py-3 px-5 text-base font-medium text-paper/80 ring-1 ring-white/10"
               >
                 Set House Way
               </button>
               <button
                 type="button"
                 onClick={() => reset()}
-                className="rounded-full bg-white/5 hover:bg-white/10 transition-colors py-3 px-5 text-base font-medium text-paper/80 ring-1 ring-white/10"
+                disabled={mode === "training" && (result !== null || accDone !== null)}
+                className="rounded-full bg-white/5 hover:bg-white/10 disabled:opacity-40 transition-colors py-3 px-5 text-base font-medium text-paper/80 ring-1 ring-white/10"
               >
                 Clear Hands
               </button>
-              {mode === "training" && (
+              {mode === "training" && !accDone && (
                 <button
                   type="button"
                   onClick={deal}
-                  className="rounded-full bg-white/5 hover:bg-white/10 transition-colors py-3 px-5 text-base font-medium text-paper/80 ring-1 ring-white/10"
+                  className={`rounded-full transition-all py-3 px-6 text-base font-semibold ring-1 ring-white/10 ${
+                    result
+                      ? "bg-gold hover:brightness-110 text-ink"
+                      : "bg-white/5 hover:bg-white/10 font-medium text-paper/80"
+                  }`}
                 >
-                  Deal Again
+                  {result ? "Next Question" : "Skip This Hand"}
                 </button>
               )}
             </div>
