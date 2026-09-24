@@ -485,6 +485,67 @@ function Index() {
         <section className="relative rounded-[28px] felt-sheen ring-1 ring-white/10 shadow-[0_40px_80px_-30px_rgba(0,0,0,0.8)] overflow-hidden">
           <div className="absolute inset-3 rounded-[20px] border border-white/10 pointer-events-none" />
           <div className="relative px-5 sm:px-8 py-8 sm:py-10">
+            {mode === "training" && (
+            <>
+            <div className="mb-5 rounded-2xl bg-felt-deep/50 ring-1 ring-white/10 p-4 flex flex-wrap items-center gap-4">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-paper/50">
+                  Accuracy Test · {ACC_QUESTIONS} Hands · Up to {ACC_MAX_WRONG} wrong allowed
+                </p>
+                <p className="font-card text-4xl font-semibold leading-none tabular-nums text-paper">
+                  {Math.min(accAnswered + (accDone || result ? 0 : 1), ACC_QUESTIONS)}
+                  <span className="text-paper/40 text-2xl"> / {ACC_QUESTIONS}</span>
+                </p>
+                <p className="mt-1 text-xs text-paper/45">
+                  {accDone ? "Test finished" : result ? "Answered — deal the next hand" : "Current question"}
+                </p>
+              </div>
+              <div className="h-10 w-px bg-white/10" />
+              <div className="text-sm text-paper/70">
+                <p>
+                  Wrong{" "}
+                  <span className={`font-semibold ${accWrong > 0 ? "text-ribbon" : "text-gold"}`}>
+                    {accWrong}
+                  </span>{" "}
+                  of {ACC_MAX_WRONG} allowed
+                </p>
+                <p className="mt-1 text-xs text-paper/50">
+                  Correct so far: <span className="font-semibold text-paper/80">{accAnswered - accWrong}</span>
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  resetAccTest();
+                  deal();
+                }}
+                className="ml-auto rounded-full bg-white/5 hover:bg-white/10 transition-colors py-2 px-4 text-sm font-medium text-paper/80 ring-1 ring-white/10"
+              >
+                Restart Test
+              </button>
+            </div>
+
+            {accDone && (
+              <div
+                className={`mb-5 rounded-2xl p-5 ring-1 ${
+                  accDone.passed ? "bg-gold/15 ring-gold/40" : "bg-ribbon/20 ring-ribbon/40"
+                }`}
+              >
+                <p className={`text-2xl font-semibold ${accDone.passed ? "text-gold" : "text-paper"}`}>
+                  {accDone.passed ? "Test passed." : "Test not passed."}
+                </p>
+                <p className="mt-2 text-sm text-paper/70 max-w-[70ch] text-pretty">
+                  {accDone.answered} {accDone.answered === 1 ? "hand" : "hands"} answered with{" "}
+                  <span className="font-semibold text-ribbon">{accDone.wrong}</span>{" "}
+                  {accDone.wrong === 1 ? "mistake" : "mistakes"}.{" "}
+                  {accDone.passed
+                    ? `At most ${ACC_MAX_WRONG} mistakes are allowed — well played.`
+                    : `More than ${ACC_MAX_WRONG} mistakes — press Restart Test to try the full ${ACC_QUESTIONS} hands again.`}
+                </p>
+              </div>
+            )}
+            </>
+            )}
             {mode === "game" && (
             <>
             <div
