@@ -237,6 +237,28 @@ function Index() {
       ? settle(high, low, dealerSplit.high, dealerSplit.low)
       : null;
 
+  // Accuracy test: score each hand once, the moment the split is complete.
+  // Foul splits count as wrong. The test ends at 100 answers, or early once
+  // passing is no longer possible (more than ACC_MAX_WRONG wrong).
+  useEffect(() => {
+    if (mode !== "training" || !result || accDone || accCountedRef.current) return;
+    accCountedRef.current = true;
+    const wrong = accWrong + (result.same ? 0 : 1);
+    const answered = accAnswered + 1;
+    setAccWrong(wrong);
+    setAccAnswered(answered);
+    if (wrong > ACC_MAX_WRONG || answered >= ACC_QUESTIONS) {
+      setAccDone({ answered, wrong, passed: wrong <= ACC_MAX_WRONG });
+    }
+  }, [mode, result, accDone, accWrong, accAnswered]);
+
+  function resetAccTest() {
+    setAccAnswered(0);
+    setAccWrong(0);
+    setAccDone(null);
+    accCountedRef.current = false;
+  }
+
   // The call buttons sit in the gap between the player's cards and the dealer's.
   // On short screens that gap can fall out of view, so centre it when it appears.
   const callRef = useRef<HTMLDivElement>(null);
