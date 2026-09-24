@@ -476,7 +476,7 @@ function Index() {
             </h1>
             <p className="mt-4 text-base text-paper/70 text-pretty max-w-[56ch]">
               {mode === "training"
-                ? "Only your seven cards are on the table. Split them into a five-card high hand and a two-card low hand, then check your answer against the official House Way, rule by rule."
+                ? `A ${ACC_QUESTIONS}-hand test: split each deal into a five-card high hand and a two-card low hand and check it against the official House Way. More than ${ACC_MAX_WRONG} mistakes and the test is not passed.`
                 : "You are the dealer. Set your own hand first, then the clock starts: split seven player hands by the House Way, one after another, and see how each one compares with your hand."}
             </p>
           </div>
