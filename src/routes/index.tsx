@@ -5,10 +5,11 @@ import { PlayingCard, CardBack } from "@/components/paigow/PlayingCard";
 import {
   HOUSE_WAY_RULES,
   HOUSE_WAY_RULES_JOKER,
+  accuracyQuestionTypes,
   cardLabel,
   compareToHouseWay,
-  createDeck,
-  dealTable,
+  dealPracticeTable,
+  dealSevenHands,
   effRank,
   evaluate2,
   evaluate5,
@@ -16,6 +17,7 @@ import {
   settle,
   type Card,
   type Outcome,
+  type PracticeHandType,
 } from "@/lib/paigow/engine";
 
 const TITLE = "Face Up Pai Gow Poker — House Way Trainer";
@@ -38,16 +40,132 @@ export const Route = createFileRoute("/")({
 
 type Mode = "training" | "game";
 
-const SPEED_SET_SIZE = 7;
+const SPEED_SET_SIZE = 6;
 const SPEED_LIMIT_MS = 35_000;
 const ACC_QUESTIONS = 100;
-const ACC_MAX_WRONG = 6;
+const ACC_MAX_WRONG = 5;
 
 const TWO_PAIR_ROWS = [
   { highest: "A / K / Q", keepTogether: "Never — split the pairs" },
   { highest: "J / 10 / 9", keepTogether: "A among the single cards" },
   { highest: "8 / 7 / 6", keepTogether: "A or K among the single cards" },
   { highest: "5 / 4 / 3", keepTogether: "A, K, or Q among the single cards" },
+];
+
+const STRAIGHT_FLUSH_CASES = [
+  {
+    label: "No Pair",
+    text: "Complete Hand in the High Hand; two highest single cards in the Low Hand.",
+  },
+  {
+    label: "Pair OR Complete Hand",
+    text: "Keep the Complete Hand in the High Hand; split the pair and place the strongest available cards in the Low Hand.",
+  },
+  {
+    label: "Pair AND Complete Hand",
+    text: "Place the pair in the Low Hand and the Complete Hand in the High Hand.",
+  },
+  {
+    label: "Two Pair",
+    text: "Apply the Two Pair House Way; break the Complete Hand as required.",
+  },
+];
+
+const JOKER_STRAIGHT_FLUSH_CASES = [
+  {
+    label: "No Natural Pair",
+    text: "If only four natural cards can make the Straight, Flush, or Straight Flush, use the joker to complete the High Hand and put the other two single cards low. If five or more natural cards already make a complete hand, put the joker with the remaining single card low and keep the complete hand high.",
+  },
+  {
+    label: "One Pair, Cannot Keep Both",
+    text: "Break the complete hand and keep the natural pair. Pair the joker with the highest single card, put the smaller pair low, and keep the larger pair high.",
+  },
+  {
+    label: "One Pair, Can Keep Both",
+    text: "Put the pair in the Low Hand and the complete five-card hand in the High Hand.",
+  },
+  {
+    label: "Two Natural Pairs",
+    text: "Break the complete hand and put the highest available pair low. If that pair uses the joker, the two natural pairs stay high. Otherwise, the joker makes Three of a Kind from the remaining natural pair in the High Hand.",
+  },
+  {
+    label: "Three of a Kind",
+    text: "Split off a pair for the Low Hand and keep the complete five-card hand in the High Hand.",
+  },
+];
+
+const JOKER_FULL_HOUSE_CASES = [
+  {
+    label: "Three of a Kind + Pair + Single",
+    text: "Play the higher pair low. If the natural pair is higher, the joker joins the Three of a Kind to make Four of a Kind high. If the joker and single card make the higher pair, they play low and the natural Full House stays high.",
+  },
+  {
+    label: "Two Three of a Kinds",
+    text: "Split the higher Three of a Kind: put two of those cards low. The joker stays in the High Hand with the lower Three of a Kind to make Four of a Kind.",
+  },
+];
+
+const THREE_OF_A_KIND_CASES = [
+  {
+    label: "One Set",
+    text: "Keep the Three of a Kind in the High Hand and put the two highest remaining cards low. Split three Aces, or split a set when a pair can play low with a complete hand high.",
+  },
+  {
+    label: "Two Sets",
+    text: "Split the higher Three of a Kind: place the pair in the Low Hand and keep the lower Three of a Kind in the High Hand.",
+  },
+];
+
+const FULL_HOUSE_CASES = [
+  {
+    label: "Three of a Kind + One Pair",
+    text: "Split the Full House: place the pair in the Low Hand and keep the Three of a Kind in the High Hand.",
+  },
+  {
+    label: "Three of a Kind + Two Pairs",
+    text: "Place the higher pair in the Low Hand; retain the Full House with the lower pair in the High Hand.",
+  },
+];
+
+const FOUR_OF_A_KIND_CASES = [
+  {
+    label: "AAAA / KKKK / QQQQ",
+    text: "Always split the Four of a Kind: one pair in the Low Hand and one pair in the High Hand.",
+  },
+  {
+    label: "JJJJ / 10-10-10-10 / 9999",
+    text: "With an Ace or King among the single cards, keep the Four of a Kind in the High Hand and place the two highest single cards in the Low Hand. Otherwise, split the Four of a Kind.",
+  },
+  {
+    label: "8888 / 7777 / 6666",
+    text: "With an Ace, King, or Queen among the single cards, keep the Four of a Kind in the High Hand and place the two highest single cards in the Low Hand. Otherwise, split the Four of a Kind.",
+  },
+  {
+    label: "5555 or Lower",
+    text: "Keep the Four of a Kind in the High Hand and place the two highest single cards in the Low Hand.",
+  },
+];
+
+const FOUR_WITH_GROUP_CASES = [
+  {
+    label: "Four of a Kind + One Pair + One Single",
+    text: "Put the pair in the Low Hand. Keep all four matching cards and the single card in the High Hand.",
+  },
+  {
+    label: "Four of a Kind + Three of a Kind",
+    text: "Compare their ranks and put the higher pair in the Low Hand. If it comes from the Four of a Kind, the High Hand is a Full House; if it comes from the Three of a Kind, the High Hand keeps the Four of a Kind.",
+  },
+];
+
+const JOKER_FOUR_OF_A_KIND_CASES = [
+  {
+    label: "Four of a Kind + Joker + Two Singles",
+    text: "The joker always plays low with the higher single card. Keep all four matching cards and the lower single card high.",
+  },
+  {
+    label: "Four of a Kind + Pair + Joker",
+    text: "The joker always stays high. Compare the Four of a Kind rank with the natural pair: if the Four of a Kind is higher, split off its pair low and keep a Full House high. If the natural pair is higher, put it low and keep Five of a Kind high.",
+  },
 ];
 
 function formatClock(ms: number) {
@@ -139,9 +257,15 @@ function Index() {
   const [mode, setMode] = useState<Mode>("training");
   const [round, setRound] = useState(1);
   const [table, setTable] = useState<{ player: Card[]; dealer: Card[] } | null>(null);
+  const practiceQueue = useRef<PracticeHandType[]>([]);
+
+  function nextPracticeType(): PracticeHandType {
+    if (practiceQueue.current.length === 0) practiceQueue.current = accuracyQuestionTypes();
+    return practiceQueue.current.shift()!;
+  }
 
   useEffect(() => {
-    setTable((t) => t ?? dealTable());
+    setTable((t) => t ?? dealPracticeTable(nextPracticeType()));
   }, []);
 
   const hand = useMemo(() => table?.player ?? [], [table]);
@@ -153,6 +277,7 @@ function Index() {
   // Speed mode: the trainee is the dealer. Own hand is set before the clock starts.
   const [dealerOwn, setDealerOwn] = useState<Card[]>([]);
   const [dealerLow, setDealerLow] = useState<Card[]>([]);
+  const speedHands = useRef<Card[][]>([]);
 
   // Speed mode: timed set of SPEED_SET_SIZE player hands
   const [setStart, setSetStart] = useState<number | null>(null);
@@ -301,7 +426,7 @@ function Index() {
         const ms = setStart === null ? 0 : Date.now() - setStart;
         setSetResult({ ms, errors, passed: ms <= SPEED_LIMIT_MS && errors === 0 });
       } else {
-        deal();
+        showSpeedPlayer(done);
       }
     }
   }
@@ -339,31 +464,27 @@ function Index() {
     setShowdown(false);
   }
 
-  function deal() {
+  function dealAccuracy() {
     reset();
     accCountedRef.current = false;
-    if (mode === "game" && dealerOwn.length === 7) {
-      const used = new Set(dealerOwn.map((c) => c.id));
-      const rest = createDeck().filter((c) => !used.has(c.id));
-      for (let i = rest.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        const a = rest[i]!;
-        rest[i] = rest[j]!;
-        rest[j] = a;
-      }
-      const player = rest.slice(0, 7).sort((a, b) => effRank(b) - effRank(a));
-      setTable({ player, dealer: dealerOwn });
-    } else {
-      setTable(dealTable());
-    }
+    setTable(dealPracticeTable(nextPracticeType()));
+    setRound((r) => r + 1);
+  }
+
+  function showSpeedPlayer(index: number) {
+    const player = speedHands.current[index];
+    if (!player) return;
+    reset();
+    setTable({ player, dealer: dealerOwn });
     setRound((r) => r + 1);
   }
 
   function newDealerHand() {
-    const t = dealTable();
-    setDealerOwn(t.dealer);
+    const [dealer, ...players] = dealSevenHands();
+    speedHands.current = players;
+    setDealerOwn(dealer!);
     setDealerLow([]);
-    setTable(t);
+    setTable({ player: players[0]!, dealer: dealer! });
     reset();
   }
 
@@ -376,7 +497,7 @@ function Index() {
     setSetStart(Date.now());
     setNow(Date.now());
     setScore({ win: 0, lose: 0, push: 0 });
-    deal();
+    showSpeedPlayer(0);
   }
 
   function newSet() {
@@ -399,10 +520,11 @@ function Index() {
     setSetLog([]);
     setScore({ win: 0, lose: 0, push: 0 });
     resetAccTest();
+    practiceQueue.current = [];
     if (next === "game") {
       newDealerHand();
     } else {
-      deal();
+      dealAccuracy();
     }
   }
 
@@ -476,8 +598,8 @@ function Index() {
             </h1>
             <p className="mt-4 text-base text-paper/70 text-pretty max-w-[56ch]">
               {mode === "training"
-                ? `A ${ACC_QUESTIONS}-hand test: split each deal into a five-card high hand and a two-card low hand and check it against the official House Way. More than ${ACC_MAX_WRONG} mistakes and the test is not passed.`
-                : "You are the dealer. Set your own hand first, then the clock starts: split seven player hands by the House Way, one after another, and see how each one compares with your hand."}
+                ? `A ${ACC_QUESTIONS}-hand test with balanced hand types and 35% joker deals: split each hand by the House Way. The 6th mistake ends the test.`
+                : "You are the dealer. One 53-card deck deals your hand and six player hands. Set your own hand first, then split and compare the six player hands before the clock runs out."}
             </p>
           </div>
         </section>
@@ -516,8 +638,9 @@ function Index() {
               <button
                 type="button"
                 onClick={() => {
+                  practiceQueue.current = [];
                   resetAccTest();
-                  deal();
+                  dealAccuracy();
                 }}
                 className="ml-auto rounded-full bg-white/5 hover:bg-white/10 transition-colors py-2 px-4 text-sm font-medium text-paper/80 ring-1 ring-white/10"
               >
@@ -555,7 +678,7 @@ function Index() {
             >
               <div>
                 <p className="text-xs font-semibold uppercase tracking-[0.16em] text-paper/50">
-                  Timed Set · {SPEED_SET_SIZE} Players in {SPEED_LIMIT_MS / 1000}s
+                  Timed Set · 1 Dealer + {SPEED_SET_SIZE} Players · {SPEED_LIMIT_MS / 1000}s
                 </p>
                 <p
                   className={`font-card text-4xl font-semibold leading-none tabular-nums ${
@@ -968,7 +1091,7 @@ function Index() {
               {mode === "training" && !accDone && (
                 <button
                   type="button"
-                  onClick={deal}
+                  onClick={dealAccuracy}
                   className={`rounded-full transition-all py-3 px-6 text-base font-semibold ring-1 ring-white/10 ${
                     result
                       ? "bg-gold hover:brightness-110 text-ink"
@@ -1095,6 +1218,12 @@ function Index() {
           <div className="max-w-2xl mb-6">
             <p className="text-sm font-medium uppercase tracking-[0.22em] text-gold">House Way Cheat Sheet</p>
             <h2 className="mt-2 text-3xl font-semibold text-balance">How to Split Each Hand Type</h2>
+            <div className="mt-5 rounded-2xl border border-gold/40 bg-gold/10 px-5 py-4">
+              <p className="text-sm font-semibold uppercase tracking-[0.15em] text-gold">Golden Rule</p>
+              <p className="mt-1 text-base font-medium text-paper">
+                Whenever possible, play a pair in the Low Hand and a complete five-card hand in the High Hand.
+              </p>
+            </div>
             <div className="mt-4 inline-flex rounded-full bg-black/30 p-1 ring-1 ring-white/10">
               {([
                 { key: false, label: "Without Joker" },
@@ -1123,7 +1252,49 @@ function Index() {
                 className="rounded-2xl bg-felt-light/30 ring-1 ring-white/10 p-5"
               >
                 <p className="text-base font-semibold text-gold">{rule.type}</p>
-                {!jokerRules && rule.type === "Two Pair" ? (
+                {jokerRules && rule.type === "Four of a Kind" ? (
+                  <ol className="mt-3 space-y-3 text-sm text-paper/70">
+                    {JOKER_FOUR_OF_A_KIND_CASES.map((item, index) => (
+                      <li key={item.label} className="flex gap-3">
+                        <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-gold/15 text-xs font-semibold text-gold">
+                          {index + 1}
+                        </span>
+                        <p className="text-pretty">
+                          <span className="font-semibold text-paper">{item.label}:</span>{" "}
+                          {item.text}
+                        </p>
+                      </li>
+                    ))}
+                  </ol>
+                ) : jokerRules && rule.type === "Full House" ? (
+                  <ol className="mt-3 space-y-3 text-sm text-paper/70">
+                    {JOKER_FULL_HOUSE_CASES.map((item, index) => (
+                      <li key={item.label} className="flex gap-3">
+                        <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-gold/15 text-xs font-semibold text-gold">
+                          {index + 1}
+                        </span>
+                        <p className="text-pretty">
+                          <span className="font-semibold text-paper">{item.label}:</span>{" "}
+                          {item.text}
+                        </p>
+                      </li>
+                    ))}
+                  </ol>
+                ) : jokerRules && rule.type === "Straight / Flush / Straight Flush" ? (
+                  <ol className="mt-3 space-y-3 text-sm text-paper/70">
+                    {JOKER_STRAIGHT_FLUSH_CASES.map((item, index) => (
+                      <li key={item.label} className="flex gap-3">
+                        <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-gold/15 text-xs font-semibold text-gold">
+                          {index + 1}
+                        </span>
+                        <p className="text-pretty">
+                          <span className="font-semibold text-paper">{item.label}:</span>{" "}
+                          {item.text}
+                        </p>
+                      </li>
+                    ))}
+                  </ol>
+                ) : !jokerRules && rule.type === "Two Pair" ? (
                   <div className="mt-3">
                     <table className="w-full table-fixed text-left text-sm text-paper/80">
                       <thead className="text-xs font-semibold text-gold/80">
@@ -1147,6 +1318,80 @@ function Index() {
                       <span className="font-semibold text-paper">Both pairs high:</span> the two highest single cards go low.
                       {" "}<span className="font-semibold text-paper">Otherwise:</span> higher pair high, lower pair low.
                     </p>
+                  </div>
+                ) : !jokerRules && rule.type === "Straight / Flush / Straight Flush" ? (
+                  <ol className="mt-3 space-y-3 text-sm text-paper/70">
+                    {STRAIGHT_FLUSH_CASES.map((item, index) => (
+                      <li key={item.label} className="flex gap-3">
+                        <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-gold/15 text-xs font-semibold text-gold">
+                          {index + 1}
+                        </span>
+                        <p className="text-pretty">
+                          <span className="font-semibold text-paper">{item.label}:</span>{" "}
+                          {item.text}
+                        </p>
+                      </li>
+                    ))}
+                  </ol>
+                ) : !jokerRules && rule.type === "Three of a Kind" ? (
+                  <ol className="mt-3 space-y-3 text-sm text-paper/70">
+                    {THREE_OF_A_KIND_CASES.map((item, index) => (
+                      <li key={item.label} className="flex gap-3">
+                        <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-gold/15 text-xs font-semibold text-gold">
+                          {index + 1}
+                        </span>
+                        <p className="text-pretty">
+                          <span className="font-semibold text-paper">{item.label}:</span>{" "}
+                          {item.text}
+                        </p>
+                      </li>
+                    ))}
+                  </ol>
+                ) : !jokerRules && rule.type === "Full House" ? (
+                  <ol className="mt-3 space-y-3 text-sm text-paper/70">
+                    {FULL_HOUSE_CASES.map((item, index) => (
+                      <li key={item.label} className="flex gap-3">
+                        <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-gold/15 text-xs font-semibold text-gold">
+                          {index + 1}
+                        </span>
+                        <p className="text-pretty">
+                          <span className="font-semibold text-paper">{item.label}:</span>{" "}
+                          {item.text}
+                        </p>
+                      </li>
+                    ))}
+                  </ol>
+                ) : !jokerRules && rule.type === "Four of a Kind" ? (
+                  <div className="mt-3 space-y-4">
+                    <ol className="space-y-3 text-sm text-paper/70">
+                      {FOUR_WITH_GROUP_CASES.map((item, index) => (
+                        <li key={item.label} className="flex gap-3">
+                          <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-gold/15 text-xs font-semibold text-gold">
+                            {index + 1}
+                          </span>
+                          <p className="text-pretty">
+                            <span className="font-semibold text-paper">{item.label}:</span>{" "}
+                            {item.text}
+                          </p>
+                        </li>
+                      ))}
+                    </ol>
+                    <div className="border-t border-paper/15 pt-4">
+                      <p className="mb-3 text-sm font-semibold text-paper">Four of a Kind + Three Single Cards</p>
+                      <ol className="space-y-3 text-sm text-paper/70">
+                        {FOUR_OF_A_KIND_CASES.map((item, index) => (
+                          <li key={item.label} className="flex gap-3">
+                            <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-gold/15 text-xs font-semibold text-gold">
+                              {index + 1}
+                            </span>
+                            <p className="text-pretty">
+                              <span className="font-semibold text-paper">{item.label}:</span>{" "}
+                              {item.text}
+                            </p>
+                          </li>
+                        ))}
+                      </ol>
+                    </div>
                   </div>
                 ) : (
                   <p className="mt-1 text-sm text-paper/70 text-pretty">{rule.action}</p>
