@@ -209,7 +209,9 @@ export function isLegalSplit(high: Card[], low: Card[]) {
   const hTop = h.cat === 1 ? h.tie[0]! : highRanks[0]!;
   const lTop = l.tie[0]!;
   if (hTop !== lTop) return hTop > lTop;
-  const hSecond = h.cat === 1 ? h.tie[1]! : highRanks[1]!;
+  // Equal-rank pairs: the 5-card hand's kickers break the tie, so it is legal.
+  if (h.cat === 1) return true;
+  const hSecond = highRanks[1]!;
   return hSecond >= (l.tie[1] ?? 0);
 }
 
