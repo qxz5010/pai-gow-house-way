@@ -633,7 +633,11 @@ export function compareToHouseWay(high: Card[], low: Card[], house: Split): Spli
 export interface RuleEntry {
   type: string;
   action: string;
+  items?: { title: string; text: string }[];
 }
+
+export const GOLDEN_RULE =
+  "Whenever possible, play a pair in the Low Hand and a complete five-card hand in the High Hand.";
 
 export const HOUSE_WAY_RULES: RuleEntry[] = [
   {
