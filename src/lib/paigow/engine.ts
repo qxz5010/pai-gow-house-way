@@ -633,7 +633,11 @@ export function compareToHouseWay(high: Card[], low: Card[], house: Split): Spli
 export interface RuleEntry {
   type: string;
   action: string;
+  items?: { title: string; text: string }[];
 }
+
+export const GOLDEN_RULE =
+  "Whenever possible, play a pair in the Low Hand and a complete five-card hand in the High Hand.";
 
 export const HOUSE_WAY_RULES: RuleEntry[] = [
   {
@@ -670,6 +674,88 @@ export const HOUSE_WAY_RULES: RuleEntry[] = [
     type: "Four of a Kind",
     action:
       "2–6 stay together; higher quads split into two pairs when the leftovers can't carry the low hand.",
+  },
+];
+
+export const HOUSE_WAY_RULES_JOKER: RuleEntry[] = [
+  {
+    type: "High Card",
+    action:
+      "With no pair, straight, or flush, put the highest and third-highest single cards in the Low Hand. The joker pairs the second-highest card in the High Hand.",
+  },
+  {
+    type: "One Pair",
+    action:
+      "Pair the joker with the highest single card. Put the smaller pair in the Low Hand and the bigger pair in the High Hand.",
+  },
+  {
+    type: "Two Pair",
+    action:
+      "Put the highest pair in the Low Hand. If that pair uses the joker, the two smaller natural pairs stay in the High Hand. Otherwise, the joker turns the smaller pair in the High Hand into three of a kind.",
+  },
+  {
+    type: "Three Pairs",
+    action:
+      "Put the highest pair in the Low Hand. The joker turns the two remaining pairs into a full house in the High Hand.",
+  },
+  {
+    type: "Three of a Kind",
+    action:
+      "With three aces, put one ace and the joker in the Low Hand. Keep the other two aces in the High Hand.",
+  },
+  {
+    type: "Full House",
+    action: "",
+    items: [
+      {
+        title: "Three of a Kind + Pair + Single",
+        text: "Play the higher pair low. If the natural pair is higher, the joker joins the Three of a Kind to make Four of a Kind high. If the joker and single card make the higher pair, they play low and the natural Full House stays high.",
+      },
+      {
+        title: "Two Three of a Kinds",
+        text: "Split the higher Three of a Kind: put two of those cards low. The joker stays in the High Hand with the lower Three of a Kind to make Four of a Kind.",
+      },
+    ],
+  },
+  {
+    type: "Four of a Kind",
+    action: "",
+    items: [
+      {
+        title: "Four of a Kind + Joker + Two Singles",
+        text: "The joker always plays low with the higher single card. Keep all four matching cards and the lower single card high.",
+      },
+      {
+        title: "Four of a Kind + Pair + Joker",
+        text: "The joker always stays high. Compare the Four of a Kind rank with the natural pair: if the Four of a Kind is higher, split off its pair low and keep a Full House high. If the natural pair is higher, put it low and keep Five of a Kind high.",
+      },
+    ],
+  },
+  {
+    type: "Straight / Flush / Straight Flush",
+    action: "",
+    items: [
+      {
+        title: "No Natural Pair",
+        text: "If only four natural cards can make the Straight, Flush, or Straight Flush, use the joker to complete the High Hand and put the other two single cards low. If five or more natural cards already make a complete hand, put the joker with the remaining single card low and keep the complete hand high.",
+      },
+      {
+        title: "One Pair, Cannot Keep Both",
+        text: "Break the complete hand and keep the natural pair. Pair the joker with the highest single card, put the smaller pair low, and keep the larger pair high.",
+      },
+      {
+        title: "One Pair, Can Keep Both",
+        text: "Put the pair in the Low Hand and the complete five-card hand in the High Hand.",
+      },
+      {
+        title: "Two Natural Pairs",
+        text: "Break the complete hand and put the highest available pair low. If that pair uses the joker, the two natural pairs stay high. Otherwise, the joker makes Three of a Kind from the remaining natural pair in the High Hand.",
+      },
+      {
+        title: "Three of a Kind",
+        text: "Split off a pair for the Low Hand and keep the complete five-card hand in the High Hand.",
+      },
+    ],
   },
 ];
 
