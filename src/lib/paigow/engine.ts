@@ -88,149 +88,6 @@ export function dealTable(): { player: Card[]; dealer: Card[] } {
   return { player: sort(deck.slice(0, 7)), dealer: sort(deck.slice(7, 14)) };
 }
 
-/** Seven distinct seven-card hands from one 53-card deck, with one joker total. */
-export function dealSevenHands(): Card[][] {
-  const deck = shuffled();
-  return Array.from({ length: 7 }, (_, index) =>
-    deck.slice(index * 7, index * 7 + 7).sort((a, b) => effRank(b) - effRank(a)),
-  );
-}
-
-export const PRACTICE_HAND_TYPES = [
-  "High Card",
-  "One Pair",
-  "Two Pair",
-  "Three Pairs",
-  "Three of a Kind",
-  "Straight",
-  "Flush",
-  "Full House",
-  "Four of a Kind",
-  "Straight Flush",
-  "Joker",
-] as const;
-
-export type PracticeHandType = (typeof PRACTICE_HAND_TYPES)[number];
-
-function shuffleCards<T>(items: T[]): T[] {
-  const result = [...items];
-  for (let i = result.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [result[i], result[j]] = [result[j]!, result[i]!];
-  }
-  return result;
-}
-
-/** A 100-deal Accuracy sequence with 35 joker deals and balanced other types. */
-export function accuracyQuestionTypes(): PracticeHandType[] {
-  const nonJoker = PRACTICE_HAND_TYPES.filter((type) => type !== "Joker");
-  const questions: PracticeHandType[] = Array.from({ length: 35 }, () => "Joker");
-  while (questions.length < 100) {
-    questions.push(...shuffleCards(nonJoker).slice(0, 100 - questions.length));
-  }
-  return shuffleCards(questions);
-}
-
-function practiceType(cards: Card[]): PracticeHandType | null {
-  if (cards.some((card) => card.suit === "j")) return "Joker";
-  const rule = houseWay(cards).rule;
-  if (rule.startsWith("Four ")) return "Four of a Kind";
-  if (rule.startsWith("Two Sets") || rule.startsWith("Full House")) return "Full House";
-  if (rule.startsWith("Two Pair")) return "Two Pair";
-  if (rule.startsWith("Three pairs")) return "Three Pairs";
-  if (rule.includes("Straight Flush")) return "Straight Flush";
-  if (rule.includes("Flush")) return "Flush";
-  if (rule.includes("Straight")) return "Straight";
-  if (rule.startsWith("Trip ")) return "Three of a Kind";
-  if (rule.startsWith("Pair ")) return "One Pair";
-  if (rule.startsWith("High Card")) return "High Card";
-  return null;
-}
-
-function practiceCandidate(type: PracticeHandType, available: Card[]): Card[] | null {
-  const byRank = new Map<number, Card[]>();
-  for (const card of available) {
-    byRank.set(card.rank, [...(byRank.get(card.rank) ?? []), card]);
-  }
-
-  const joker = type === "Joker" ? available.find((card) => card.suit === "j") : undefined;
-  if (type === "Joker" && !joker) return null;
-
-  if (type === "Straight" || type === "Straight Flush") {
-    const starts = shuffleCards([2, 3, 4, 5, 6, 7, 8, 9, 10]);
-    for (const start of starts) {
-      const ranks = Array.from({ length: 5 }, (_, i) => start + i);
-      const suits = type === "Straight Flush" ? shuffleCards(["s", "h", "d", "c"] as Suit[]) : [null];
-      for (const suit of suits) {
-        const chosen = ranks.map((rank) => shuffleCards(byRank.get(rank) ?? []).find((card) => !suit || card.suit === suit));
-        if (chosen.some((card) => !card)) continue;
-        const five = chosen as Card[];
-        const ids = new Set(five.map((card) => card.id));
-        const rest = shuffleCards(available.filter((card) => card.suit !== "j" && !ids.has(card.id))).slice(0, 2);
-        if (rest.length === 2) return [...five, ...rest];
-      }
-    }
-    return null;
-  }
-
-  if (type === "Flush") {
-    for (const suit of shuffleCards(["s", "h", "d", "c"] as Suit[])) {
-      const five = shuffleCards(available.filter((card) => card.suit === suit)).slice(0, 5);
-      const rest = shuffleCards(available.filter((card) => card.suit !== suit && card.suit !== "j")).slice(0, 2);
-      if (five.length === 5 && rest.length === 2) return [...five, ...rest];
-    }
-    return null;
-  }
-
-  const pattern: number[] =
-    type === "Joker" ? shuffleCards([
-      [1, 1, 1, 1, 1, 1],
-      [2, 1, 1, 1, 1],
-      [2, 2, 1, 1],
-      [2, 2, 2],
-      [3, 1, 1, 1],
-      [3, 2, 1],
-      [3, 3],
-      [4, 1, 1],
-      [4, 2],
-    ])[0]! :
-    type === "High Card" ? [1, 1, 1, 1, 1, 1, 1] :
-    type === "One Pair" ? [2, 1, 1, 1, 1, 1] :
-    type === "Two Pair" ? [2, 2, 1, 1, 1] :
-    type === "Three Pairs" ? [2, 2, 2, 1] :
-    type === "Three of a Kind" ? [3, 1, 1, 1, 1] :
-    type === "Full House" ? [3, 2, 1, 1] :
-    type === "Four of a Kind" ? shuffleCards([[4, 1, 1, 1], [4, 2, 1], [4, 3]])[0]! :
-    [4, 1, 1, 1];
-  const chosen: Card[] = [];
-  const ranks = shuffleCards(Array.from({ length: 13 }, (_, i) => i + 2));
-  for (const count of pattern) {
-    const index = ranks.findIndex((rank) => (byRank.get(rank)?.length ?? 0) >= count);
-    if (index === -1) return null;
-    const rank = ranks.splice(index, 1)[0]!;
-    chosen.push(...shuffleCards(byRank.get(rank)!).slice(0, count));
-  }
-  return joker ? [joker, ...chosen] : chosen;
-}
-
-/** Deal a practice question with the requested House Way category. */
-export function dealPracticeTable(
-  type: PracticeHandType,
-  fixedDealer?: Card[],
-): { player: Card[]; dealer: Card[] } {
-  const excluded = new Set(fixedDealer?.map((card) => card.id) ?? []);
-  const available = createDeck().filter((card) => !excluded.has(card.id));
-  for (let attempt = 0; attempt < 500; attempt++) {
-    const candidate = practiceCandidate(type, available);
-    if (!candidate || practiceType(candidate) !== type) continue;
-    const player = candidate.sort((a, b) => effRank(b) - effRank(a));
-    const used = new Set(player.map((card) => card.id));
-    const dealer = fixedDealer ?? shuffleCards(available.filter((card) => !used.has(card.id))).slice(0, 7);
-    return { player, dealer: [...dealer].sort((a, b) => effRank(b) - effRank(a)) };
-  }
-  throw new Error(`Could not deal practice hand: ${type}`);
-}
-
 /** Sorting rank only: the joker is fully wild and sorts as an ace. */
 export function effRank(card: Card) {
   return card.suit === "j" ? 14 : card.rank;
@@ -243,7 +100,7 @@ export interface HandValue {
 }
 
 const FIVE_CAT_NAME: Record<number, string> = {
-  9: "Five of a Kind",
+  9: "Five Aces",
   8: "Straight Flush",
   7: "Four of a Kind",
   6: "Full House",
@@ -289,7 +146,7 @@ function evaluatePlain5(cards: Card[]): HandValue {
     else if (unique[0] === 14 && unique[1] === 5 && unique[4] === 2) straightHigh = 13.5;
   }
 
-  if (top[1] === 5) return { cat: 9, tie: [top[0]], name: catName(9) };
+  if (counts.get(14) === 5) return { cat: 9, tie: [14], name: catName(9) };
   if (straightHigh && isFlush) return { cat: 8, tie: [straightHigh], name: catName(8) };
   if (top[1] === 4) return { cat: 7, tie: [top[0], groups[1]![0]], name: catName(7) };
   if (top[1] === 3 && groups[1]?.[1] === 2)
@@ -314,6 +171,7 @@ export function evaluate5(cards: Card[]): HandValue {
   let best: HandValue | null = null;
   const deck = createDeck().filter((c) => c.suit !== "j");
   for (const sub of deck) {
+    if (others.some((c) => c.id === sub.id)) continue;
     const value = evaluatePlain5([...others, sub]);
     if (!best || compareValue(value, best) > 0) best = value;
   }
@@ -340,7 +198,7 @@ export function evaluate2(cards: Card[]): HandValue {
 }
 
 
-/** A split is legal when the 5-card High Hand is equal to or stronger than the 2-card Low Hand. */
+/** A split is legal when the 5-card hand outranks the 2-card hand. */
 export function isLegalSplit(high: Card[], low: Card[]) {
   if (high.length !== 5 || low.length !== 2) return false;
   const h = evaluate5(high);
@@ -351,9 +209,9 @@ export function isLegalSplit(high: Card[], low: Card[]) {
   const hTop = h.cat === 1 ? h.tie[0]! : highRanks[0]!;
   const lTop = l.tie[0]!;
   if (hTop !== lTop) return hTop > lTop;
-  // Equal pair ranks are legal: the High Hand may equal the Low Hand.
-  if (h.cat === 1 && l.cat === 1) return true;
-  const hSecond = h.cat === 1 ? h.tie[1]! : highRanks[1]!;
+  // Equal-rank pairs: the 5-card hand's kickers break the tie, so it is legal.
+  if (h.cat === 1) return true;
+  const hSecond = highRanks[1]!;
   return hSecond >= (l.tie[1] ?? 0);
 }
 
@@ -465,29 +323,6 @@ function finish(high: Card[], low: Card[], rule: string, detail: string, all: Ca
   };
 }
 
-/** Prefer a pair low whenever the other five cards can remain a complete hand. */
-function pairLowCompleteHigh(cards: Card[]): Split | null {
-  let best: { high: Card[]; low: Card[]; h: HandValue; l: HandValue } | null = null;
-  for (const [high, low] of combos2(cards)) {
-    const l = evaluate2(low);
-    if (l.cat !== 1) continue;
-    const h = evaluate5(high);
-    if (h.cat < 4) continue;
-    if (!best || compareValue(l, best.l) > 0 ||
-      (compareValue(l, best.l) === 0 && compareValue(h, best.h) > 0)) {
-      best = { high, low, h, l };
-    }
-  }
-  if (!best) return null;
-  return finish(
-    best.high,
-    best.low,
-    `${best.h.name} — Pair in Low Hand`,
-    `Golden Rule: play the ${best.l.name} in the Low Hand and keep the complete ${best.h.name} in the High Hand.`,
-    cards,
-  );
-}
-
 /**
  * Standard-style House Way. The joker is fully wild: we try it as every card
  * left in the deck and keep the strongest resulting split.
@@ -498,69 +333,6 @@ export function houseWay(cards: Card[]): Split {
 
   const joker = cards[jokerIndex]!;
   const others = cards.filter((_, i) => i !== jokerIndex);
-  const groups = new Map<number, Card[]>();
-  for (const card of others) groups.set(card.rank, [...(groups.get(card.rank) ?? []), card]);
-  const quad = [...groups.values()].find((group) => group.length === 4);
-  const naturalPair = [...groups.values()].find((group) => group.length === 2);
-  if (quad && naturalPair) {
-    const quadPairIsHigher = quad[0]!.rank > naturalPair[0]!.rank;
-    const low = quadPairIsHigher ? quad.slice(0, 2) : naturalPair;
-    return finish(
-      without(cards, low),
-      low,
-      "Four of a Kind + Pair + Joker — Higher Pair Low",
-      quadPairIsHigher
-        ? "Split the higher Four of a Kind and put one pair low. The remaining pair, natural pair, and joker make a Full House in the High Hand."
-        : "The higher natural pair plays low. Keep the Four of a Kind with the joker in the High Hand as Five of a Kind.",
-      cards,
-    );
-  }
-  const singles = [...groups.values()]
-    .filter((group) => group.length === 1)
-    .map((group) => group[0]!)
-    .sort(byRankDesc);
-  if (quad && singles.length === 2) {
-    const low = [joker, singles[0]!];
-    return finish(
-      without(cards, low),
-      low,
-      "Four of a Kind + Joker — Higher Singleton Low",
-      "The joker always plays low with the higher single card. Keep all four matching cards and the lower single card in the High Hand.",
-      cards,
-    );
-  }
-  const trips = [...groups.values()]
-    .filter((group) => group.length === 3)
-    .sort((a, b) => b[0]!.rank - a[0]!.rank);
-  if (trips.length === 2) {
-    const low = trips[0]!.slice(0, 2);
-    return finish(
-      without(cards, low),
-      low,
-      "Two Three of a Kinds + Joker — Higher Pair Low",
-      "Take a pair from the higher Three of a Kind for the Low Hand. The joker joins the lower Three of a Kind to make Four of a Kind in the High Hand.",
-      cards,
-    );
-  }
-  const trip = [...groups.values()].find((group) => group.length === 3);
-  const pair = [...groups.values()].find((group) => group.length === 2);
-  const single = [...groups.values()].find((group) => group.length === 1)?.[0];
-  if (trip && pair && single) {
-    const jokerPairIsHigher = single.rank > pair[0]!.rank;
-    const low = jokerPairIsHigher ? [joker, single] : pair;
-    return finish(
-      without(cards, low),
-      low,
-      "Full House + Joker — Highest Pair Low",
-      jokerPairIsHigher
-        ? "The joker pairs the higher single card in the Low Hand, leaving the natural Full House in the High Hand."
-        : "The natural pair is higher and plays low; the joker joins the Three of a Kind to make Four of a Kind in the High Hand.",
-      cards,
-    );
-  }
-
-  const golden = pairLowCompleteHigh(cards);
-  if (golden) return golden;
 
   // House rule: joker with six singletons and no straight or flush available —
   // the largest and third-largest cards go to the low hand; the joker pairs
@@ -573,28 +345,6 @@ export function houseWay(cards: Card[]): Split {
   const suitCounts = new Map<Suit, number>();
   for (const c of others) suitCounts.set(c.suit, (suitCounts.get(c.suit) ?? 0) + 1);
   const hasFlush = [...suitCounts.values()].some((n) => n >= 5);
-  if (others.length === 6 && ranks.size === 6) {
-    let best: { high: Card[]; low: Card[]; h: HandValue; l: HandValue } | null = null;
-    for (const [high, low] of combos2(cards)) {
-      if (!high.some((card) => card.suit === "j")) continue;
-      const h = evaluate5(high);
-      if (h.cat !== 4 && h.cat !== 5 && h.cat !== 8) continue;
-      const l = evaluate2(low);
-      if (!best || compareValue(h, best.h) > 0 ||
-        (compareValue(h, best.h) === 0 && compareValue(l, best.l) > 0)) {
-        best = { high, low, h, l };
-      }
-    }
-    if (best) {
-      return finish(
-        best.high,
-        best.low,
-        `${best.h.name} — Joker Completes High Hand`,
-        `Four natural cards and the joker complete the ${best.h.name} in the High Hand; the two remaining single cards play low.`,
-        cards,
-      );
-    }
-  }
   if (others.length === 6 && ranks.size === 6 && !hasStraight && !hasFlush) {
     const sorted = [...others].sort(byRankDesc);
     const low = [sorted[0]!, sorted[2]!];
@@ -626,7 +376,9 @@ export function houseWay(cards: Card[]): Split {
   if (
     others.length === 6 &&
     pairRanks.length === 1 &&
-    !hasBigger
+    !hasBigger &&
+    !hasStraight &&
+    !hasFlush
   ) {
     const pairRank = pairRanks[0]!;
     const pair = rankCounts.get(pairRank)!;
@@ -650,27 +402,55 @@ export function houseWay(cards: Card[]): Split {
     }
   }
 
-  if (others.length === 6 && pairRanks.length === 2 && !hasBigger) {
-    const [higherRank, lowerRank] = [...pairRanks].sort((a, b) => b - a);
-    const higherPair = rankCounts.get(higherRank!)!;
-    const lowerPair = rankCounts.get(lowerRank!)!;
-    const singles = others
-      .filter((card) => card.rank !== higherRank && card.rank !== lowerRank)
-      .sort(byRankDesc);
-    const jokerPairIsHigher = singles[0]!.rank > higherRank!;
-    const low = jokerPairIsHigher ? [joker, singles[0]!] : higherPair;
-    const high = without(cards, low);
-    return finish(
-      high,
-      low,
-      "Joker with Two Pairs — Highest Pair Low",
-      jokerPairIsHigher
-        ? "The joker pairs the highest singleton for the strongest Low Hand; the two natural pairs stay in the High Hand."
-        : "The higher natural pair plays low; the joker turns the remaining pair into Three of a Kind in the High Hand.",
-      cards,
-    );
+  // House rule: joker with two sets of three of a kind — split the higher
+  // trips, the pair plays in the low hand, and the joker joins the lower
+  // trips in the high hand to make four of a kind.
+  const tripRanks = [...rankCounts.entries()]
+    .filter(([, list]) => list.length === 3)
+    .map(([r]) => r)
+    .sort((a, b) => b - a);
+  if (others.length === 6 && tripRanks.length === 2) {
+    const hiTrips = rankCounts.get(tripRanks[0]!)!;
+    const loTrips = rankCounts.get(tripRanks[1]!)!;
+    const low = hiTrips.slice(0, 2);
+    const high = [joker, ...loTrips, hiTrips[2]!];
+    if (isLegalSplit(high, low)) {
+      return {
+        high: [...high].sort(byRankDesc),
+        low: [...low].sort(byRankDesc),
+        rule: "Joker with two sets of trips",
+        detail:
+          "Split the higher trips — the pair plays in the low hand, and the joker joins the lower trips in the high hand to make four of a kind.",
+      };
+    }
   }
 
+  // House rule: joker with one set of trips and three singletons — only trip
+  // aces split (one ace and the joker play low); with KKK or below, the joker
+  // and the highest singleton play low.
+  if (others.length === 6 && tripRanks.length === 1 && pairRanks.length === 0) {
+    const trips = rankCounts.get(tripRanks[0]!)!;
+    const singles = others
+      .filter((c) => c.rank !== tripRanks[0])
+      .sort(byRankDesc);
+    if (singles.length === 3) {
+      const isAces = tripRanks[0] === 14;
+      const low = isAces ? [trips[0]!, joker] : [joker, singles[0]!];
+      const high = isAces
+        ? [...trips.slice(1), ...singles]
+        : [...trips, ...singles.slice(1)];
+      if (isLegalSplit(high, low)) {
+        return {
+          high: [...high].sort(byRankDesc),
+          low: [...low].sort(byRankDesc),
+          rule: "Joker with three of a kind",
+          detail: isAces
+            ? "Only trip aces split — one ace and the joker play in the low hand, the pair of aces stays high."
+            : "The joker and the highest single card play in the low hand; the trips stay in the high hand.",
+        };
+      }
+    }
+  }
 
   const deck = createDeck().filter(
     (c) => c.suit !== "j" && !others.some((o) => o.id === c.id),
@@ -723,58 +503,28 @@ function houseWayPlain(cards: Card[]): Split {
     const rank = a.quads[0]!;
     const quad = a.byRank.get(rank) ?? [];
     const rest = without(s, quad);
-    if (a.trips.length) {
-      const tripRank = a.trips[0]!;
-      const trip = a.byRank.get(tripRank) ?? [];
-      const low = rank > tripRank ? quad.slice(0, 2) : trip.slice(0, 2);
+    const frontKeep = rest.slice(0, 2);
+    const frontValue = evaluate2(frontKeep);
+    const strongFront = frontValue.cat === 1 || frontValue.tie[0] === 14;
+    if (rank <= 6 || strongFront) {
       return finish(
-        without(s, low),
-        low,
-        "Four of a Kind + Three of a Kind — Higher Pair Low",
-        rank > tripRank
-          ? "The Four of a Kind makes the higher pair, so put two of those cards in the Low Hand; the remaining cards form a Full House in the High Hand."
-          : "The Three of a Kind makes the higher pair, so put two of those cards in the Low Hand; the Four of a Kind stays in the High Hand.",
-        cards,
-      );
-    }
-    if (a.pairs.length) {
-      const pair = a.byRank.get(a.pairs[0]!) ?? [];
-      return finish(
-        without(s, pair),
-        pair,
-        "Four of a Kind + One Pair — Pair Low",
-        "Put the pair in the Low Hand and keep the Four of a Kind and single card in the High Hand.",
-        cards,
-      );
-    }
-    const hasAceOrKing = rest.some((card) => effRank(card) >= 13);
-    const hasAceKingOrQueen = rest.some((card) => effRank(card) >= 12);
-    const keepTogether =
-      rank <= 5 ||
-      (rank >= 9 && rank <= 11 && hasAceOrKing) ||
-      (rank >= 6 && rank <= 8 && hasAceKingOrQueen);
-    if (keepTogether) {
-      return finish(
-        [...quad, ...rest.slice(2, 3)],
-        rest.slice(0, 2),
-        `Four ${rankLabel(rank)}s — Keep Intact`,
+        [...quad, ...rest.slice(0, 1)],
+        frontKeep,
+        `Four ${rankLabel(rank)}s: keep together`,
         rank <= 6
-          ? "Keep the Four of a Kind in the High Hand and place the two highest single cards in the Low Hand."
-          : `The single cards include the required high card. Keep the Four of a Kind in the High Hand and place the two highest single cards in the Low Hand.`,
+          ? "Small quads (2–6) are easily beaten, so keep them together in the high hand and use the two highest remaining cards up front."
+          : "The remaining cards can carry the low hand (a pair or an ace), so the quads stay intact.",
         cards,
       );
     }
     return finish(
       [...quad.slice(0, 2), ...rest.slice(0, 3)],
       quad.slice(2, 4),
-      `Four ${rankLabel(rank)}s — Split into Pairs`,
-      "Split the Four of a Kind: place one pair in the Low Hand and retain the other pair in the High Hand.",
+      `Four ${rankLabel(rank)}s: split into two pairs`,
+      "When the leftovers can't carry the low hand, split the quads: two cards go low as a pair, two stay in the high hand.",
       cards,
     );
   }
-
-  const golden = pairLowCompleteHigh(cards);
-  if (golden) return golden;
 
   // 两组三条
   if (a.trips.length === 2) {
@@ -784,8 +534,8 @@ function houseWayPlain(cards: Card[]): Split {
     return finish(
       [...lo, ...hi.slice(2, 3), ...rest.slice(0, 1)],
       hi.slice(0, 2),
-      "Two Sets of Three of a Kind — Split the Higher Set",
-      "Place a pair from the higher Three of a Kind in the Low Hand and retain the lower Three of a Kind in the High Hand.",
+      "Two sets of trips: split the higher set",
+      "Break a pair off the higher trips for the low hand and keep the lower trips in the high hand, so both hands stay strong.",
       cards,
     );
   }
@@ -795,47 +545,11 @@ function houseWayPlain(cards: Card[]): Split {
     const trip = a.byRank.get(a.trips[0]!) ?? [];
     const pair = a.byRank.get(a.pairs[0]!) ?? [];
     const rest = without(s, [...trip, ...pair]);
-    const hasTwoPairs = a.pairs.length >= 2;
     return finish(
       [...trip, ...rest.slice(0, 2)],
       pair,
-      hasTwoPairs ? "Full House with Two Pairs" : "Full House — Split",
-      hasTwoPairs
-        ? "Place the higher pair in the Low Hand and retain the Full House with the lower pair in the High Hand."
-        : "Place the pair in the Low Hand and retain the Three of a Kind in the High Hand.",
-      cards,
-    );
-  }
-
-  // Two pair takes priority over a possible straight, flush, or straight
-  // flush. House Way uses the normal two-pair strategy and breaks the made
-  // five-card hand when necessary.
-  if (a.pairs.length === 2) {
-    const hi = a.pairs[0]!;
-    const lo = a.pairs[1]!;
-    const hiPair = a.byRank.get(hi) ?? [];
-    const loPair = a.byRank.get(lo) ?? [];
-    const rest = without(s, [...hiPair, ...loPair]);
-    const kicker = rest[0]!;
-    const sum = hi + lo;
-    const keepTogether =
-      hi !== 14 &&
-      ((sum <= 6 && effRank(kicker) >= 13) ||
-        (sum >= 7 && sum <= 11 && effRank(kicker) === 14));
-    if (keepTogether) {
-      return finish(
-        [...hiPair, ...loPair, kicker],
-        rest.slice(1, 3),
-        "Two Pair — Standard House Way",
-        "Apply the standard Two Pair House Way. Retain both pairs in the High Hand and place the two highest remaining single cards in the Low Hand. Any available Straight, Flush, or Straight Flush is disregarded for this determination.",
-        cards,
-      );
-    }
-    return finish(
-      [...hiPair, ...rest.slice(0, 3)],
-      loPair,
-      "Two Pair — Standard House Way",
-      "Apply the standard Two Pair House Way. Retain the higher pair in the High Hand and place the lower pair in the Low Hand. Any available Straight, Flush, or Straight Flush is disregarded for this determination.",
+      "Full House: always split",
+      "Trips stay in the high hand and the pair goes low. With two pairs, use the higher pair up front.",
       cards,
     );
   }
@@ -845,25 +559,11 @@ function houseWayPlain(cards: Card[]): Split {
     const made = keepMadeHandBack(cards, 4);
     if (made) {
       const h = evaluate5(made.high);
-      const lowValue = evaluate2(made.low);
-      const pairCanPlayLow = a.pairs.length === 1 && lowValue.cat === 1;
-      const rule =
-        a.pairs.length === 0
-          ? `${h.name} — No Pair`
-          : pairCanPlayLow
-            ? `${h.name} — Pair in Low Hand`
-            : `${h.name} — Pair Split`;
-      const detail =
-        a.pairs.length === 0
-          ? `${h.name} in the High Hand; two highest single cards in the Low Hand.`
-          : pairCanPlayLow
-            ? `Pair and ${h.name}: pair in the Low Hand; ${h.name} in the High Hand.`
-            : `Pair or ${h.name}: keep the ${h.name} in the High Hand; split the pair and place the strongest available cards in the Low Hand.`;
       return finish(
         made.high,
         made.low,
-        rule,
-        detail,
+        `${h.name}: keep in the high hand`,
+        "Keep the straight or flush in the high hand and put the two highest available cards in the low hand.",
         cards,
       );
     }
@@ -901,6 +601,37 @@ function houseWayPlain(cards: Card[]): Split {
       front,
       "Three pairs: highest pair goes low",
       "The highest pair plays in the low hand; the other two pairs stay in the high hand.",
+      cards,
+    );
+  }
+
+  // 两个对子
+  if (a.pairs.length === 2) {
+    const hi = a.pairs[0]!;
+    const lo = a.pairs[1]!;
+    const hiPair = a.byRank.get(hi) ?? [];
+    const loPair = a.byRank.get(lo) ?? [];
+    const rest = without(s, [...hiPair, ...loPair]);
+    const kicker = rest[0]!;
+    const sum = hi + lo;
+    const keepTogether =
+      hi !== 14 &&
+      ((sum <= 6 && effRank(kicker) >= 13) ||
+        (sum >= 7 && sum <= 11 && effRank(kicker) === 14));
+    if (keepTogether) {
+      return finish(
+        [...hiPair, ...loPair, kicker],
+        rest.slice(1, 3),
+        "Two pair: keep together with a big kicker",
+        `The pairs total ${sum}, and with a kicker like ${cardLabel(kicker)} the two pair are worth more kept together in the high hand.`,
+        cards,
+      );
+    }
+    return finish(
+      [...hiPair, ...rest.slice(0, 3)],
+      loPair,
+      "Two pair: split, big pair stays high",
+      "The higher pair stays in the high hand and the lower pair goes low, so neither hand is wasted.",
       cards,
     );
   }
@@ -976,22 +707,20 @@ export const HOUSE_WAY_RULES: RuleEntry[] = [
   {
     type: "Three of a Kind",
     action:
-      "One set remains in the High Hand, except three Aces or when a pair from the set can play low with a complete hand high. With two sets, split the higher Three of a Kind: place the pair in the Low Hand and retain the lower Three of a Kind in the High Hand.",
+      "Trips stay together in the High Hand; the Low Hand takes the two highest remaining cards. Only trip aces split — one ace and the highest single card go low, the pair of aces stays high.",
   },
   {
     type: "Straight / Flush / Straight Flush",
-    action:
-      "Determine the split according to pair composition: no pair; Pair OR Complete Hand; Pair AND Complete Hand; or two pairs governed by the standard Two Pair House Way.",
+    action: "The made hand stays in the high hand; the low hand takes the two best available cards.",
   },
   {
     type: "Full House",
-    action:
-      "With one pair, split the Full House. With two pairs, place the higher pair in the Low Hand and retain the Full House with the lower pair in the High Hand.",
+    action: "Always split: trips stay in the high hand, the pair goes low.",
   },
   {
     type: "Four of a Kind",
     action:
-      "With a pair and a single card, put the pair low and keep the Four of a Kind high. With a Three of a Kind, put the higher possible pair low. With three single cards, use the rank-based split rules.",
+      "2–6 stay together; higher quads split into two pairs when the leftovers can't carry the low hand.",
   },
 ];
 
@@ -1019,22 +748,12 @@ export const HOUSE_WAY_RULES_JOKER: RuleEntry[] = [
   {
     type: "Three of a Kind",
     action:
-      "With three aces, put one ace and the joker in the Low Hand. Keep the other two aces in the High Hand.",
+      "Only trip aces split — one ace and the joker go low. With KKK or below, the joker and the highest single card go low.",
   },
   {
-    type: "Full House",
+    type: "Two Sets of Three of a Kind",
     action:
-      "With a natural Three of a Kind, a pair, and one single card, play the higher pair low. If the natural pair is higher, the joker joins the Three of a Kind to make Four of a Kind high. If the joker and single card make the higher pair, they play low and the natural Full House stays high. With two natural Three of a Kinds, take a pair from the higher set low and use the joker to make Four of a Kind from the lower set high.",
-  },
-  {
-    type: "Four of a Kind",
-    action:
-      "With Four of a Kind, the joker, and two single cards, the joker plays low with the higher single card. With Four of a Kind, a natural pair, and the joker, the joker always stays high: put the higher possible pair low. Splitting the Four of a Kind leaves a Full House high; putting the natural pair low leaves Five of a Kind high.",
-  },
-  {
-    type: "Straight / Flush / Straight Flush",
-    action:
-      "Use the five cases below to decide whether the joker completes the High Hand, pairs a Low Hand card, or stays with the remaining pair after breaking the complete hand.",
+      "Split the higher trips — the pair goes low. The joker joins the lower trips in the High Hand to make four of a kind.",
   },
 ];
 
