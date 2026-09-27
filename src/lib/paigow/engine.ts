@@ -400,6 +400,55 @@ export function houseWay(cards: Card[]): Split {
     }
   }
 
+  // House rule: joker with two sets of three of a kind — split the higher
+  // trips, the pair plays in the low hand, and the joker joins the lower
+  // trips in the high hand to make four of a kind.
+  const tripRanks = [...rankCounts.entries()]
+    .filter(([, list]) => list.length === 3)
+    .map(([r]) => r)
+    .sort((a, b) => b - a);
+  if (others.length === 6 && tripRanks.length === 2) {
+    const hiTrips = rankCounts.get(tripRanks[0]!)!;
+    const loTrips = rankCounts.get(tripRanks[1]!)!;
+    const low = hiTrips.slice(0, 2);
+    const high = [joker, ...loTrips, hiTrips[2]!];
+    if (isLegalSplit(high, low)) {
+      return {
+        high: [...high].sort(byRankDesc),
+        low: [...low].sort(byRankDesc),
+        rule: "Joker with two sets of trips",
+        detail:
+          "Split the higher trips — the pair plays in the low hand, and the joker joins the lower trips in the high hand to make four of a kind.",
+      };
+    }
+  }
+
+  // House rule: joker with one set of trips and three singletons — only trip
+  // aces split (one ace and the joker play low); with KKK or below, the joker
+  // and the highest singleton play low.
+  if (others.length === 6 && tripRanks.length === 1 && pairRanks.length === 0) {
+    const trips = rankCounts.get(tripRanks[0]!)!;
+    const singles = others
+      .filter((c) => c.rank !== tripRanks[0])
+      .sort(byRankDesc);
+    if (singles.length === 3) {
+      const isAces = tripRanks[0] === 14;
+      const low = isAces ? [trips[0]!, joker] : [joker, singles[0]!];
+      const high = isAces
+        ? [...trips.slice(1), ...singles]
+        : [...trips, ...singles.slice(1)];
+      if (isLegalSplit(high, low)) {
+        return {
+          high: [...high].sort(byRankDesc),
+          low: [...low].sort(byRankDesc),
+          rule: "Joker with three of a kind",
+          detail: isAces
+            ? "Only trip aces split — one ace and the joker play in the low hand, the pair of aces stays high."
+            : "The joker and the highest single card play in the low hand; the trips stay in the high hand.",
+        };
+      }
+    }
+  }
 
   const deck = createDeck().filter(
     (c) => c.suit !== "j" && !others.some((o) => o.id === c.id),
@@ -697,7 +746,12 @@ export const HOUSE_WAY_RULES_JOKER: RuleEntry[] = [
   {
     type: "Three of a Kind",
     action:
-      "With three aces, put one ace and the joker in the Low Hand. Keep the other two aces in the High Hand.",
+      "Only trip aces split — one ace and the joker go low. With KKK or below, the joker and the highest single card go low.",
+  },
+  {
+    type: "Two Sets of Three of a Kind",
+    action:
+      "Split the higher trips — the pair goes low. The joker joins the lower trips in the High Hand to make four of a kind.",
   },
 ];
 
