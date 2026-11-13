@@ -253,13 +253,16 @@ function bestLegal(cards: Card[]): { high: Card[]; low: Card[] } {
 
 /** Keep a made 5-card hand (straight or better) in back, best front possible. */
 function keepMadeHandBack(cards: Card[], minCat: number) {
-  let best: { high: Card[]; low: Card[]; l: HandValue } | null = null;
+  let best: { high: Card[]; low: Card[]; l: HandValue; h: HandValue } | null = null;
   for (const [high, low] of combos2(cards)) {
     const h = evaluate5(high);
     if (h.cat < minCat) continue;
     if (!isLegalSplit(high, low)) continue;
     const l = evaluate2(low);
-    if (!best || compareValue(l, best.l) > 0) best = { high, low, l };
+    const lowDiff = best ? compareValue(l, best.l) : 1;
+    if (!best || lowDiff > 0 || (lowDiff === 0 && compareValue(h, best.h) > 0)) {
+      best = { high, low, l, h };
+    }
   }
   return best;
 }
@@ -622,11 +625,22 @@ export function compareToHouseWay(high: Card[], low: Card[], house: Split): Spli
       .map((c) => c.id)
       .sort()
       .join(",");
+  const highValue = evaluate5(high);
+  const lowValue = evaluate2(low);
+  const legal = isLegalSplit(high, low);
+  // Suits do not break ties, but can improve the high hand to a flush.
+  // Require the original seven cards and the same low-hand value; accept an
+  // equal or stronger high hand instead of requiring identical card IDs.
+  const sameCards = ids([...high, ...low]) === ids([...house.high, ...house.low]);
   return {
-    same: ids(high) === ids(house.high) && ids(low) === ids(house.low),
-    highValue: evaluate5(high),
-    lowValue: evaluate2(low),
-    legal: isLegalSplit(high, low),
+    same:
+      legal &&
+      sameCards &&
+      compareValue(lowValue, evaluate2(house.low)) === 0 &&
+      compareValue(highValue, evaluate5(house.high)) >= 0,
+    highValue,
+    lowValue,
+    legal,
   };
 }
 
@@ -637,7 +651,7 @@ export interface RuleEntry {
 }
 
 export const GOLDEN_RULE =
-  "Whenever possible, play a pair in the Low Hand and a complete five-card hand in the High Hand.";
+  "Make both hands as strong as possible while keeping the five-card High Hand stronger than the two-card Low Hand. When one hand has the same value, choose the split that makes the other hand stronger.";
 
 export const HOUSE_WAY_RULES: RuleEntry[] = [
   {

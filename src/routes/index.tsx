@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import { PlayingCard, CardBack } from "@/components/paigow/PlayingCard";
 import {
+  GOLDEN_RULE,
   HOUSE_WAY_RULES,
   cardLabel,
   compareToHouseWay,
@@ -915,7 +916,7 @@ function Index() {
                   {!result.legal
                     ? "The high hand must outrank the low hand — in a real game this hand is an automatic loss."
                     : result.same
-                      ? "Your split matches the casino's House Way exactly. Well played."
+                      ? "Your split meets the House Way: the low hand has the same value and the high hand is equally strong or stronger. Well played."
                       : `Your split is ${result.highValue.name} / ${result.lowValue.name}. The House Way recommendation is shown below.`}
                 </p>
               </div>
@@ -966,7 +967,7 @@ function Index() {
                 {result && (
                   <p className="mt-4 text-sm font-semibold">
                     {result.same ? (
-                      <span className="text-ribbon-deep">Your split matches the House Way exactly.</span>
+                      <span className="text-ribbon-deep">Your split meets the House Way with an equally strong or stronger high hand.</span>
                     ) : (
                       <span className="text-ink/70">
                         Your split is {result.highValue.name} / {result.lowValue.name} — different
@@ -984,6 +985,9 @@ function Index() {
           <div className="max-w-2xl mb-6">
             <p className="text-sm font-medium uppercase tracking-[0.22em] text-gold">House Way Cheat Sheet</p>
             <h2 className="mt-2 text-3xl font-semibold text-balance">How to Split Each Hand Type</h2>
+            <p className="mt-4 text-sm text-paper/70">
+              <span className="font-semibold text-gold">Golden Rule: </span>{GOLDEN_RULE}
+            </p>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
