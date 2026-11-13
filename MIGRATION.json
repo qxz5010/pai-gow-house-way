@@ -1,0 +1,11 @@
+{
+  "date": "2026-11-12",
+  "lovableProject": "408930ef-dd1c-4deb-af01-1f6d897615b9",
+  "lovableExportSha256": "d508f7567c10b9278bff33b7a24b304929ec4803ee15f6e641da1a838b75c42d",
+  "exportMatchesCommit": "aeec03c",
+  "historicalFullSourceCommit": "0a159edcf3398445b371a5a90311c8ab42b8e1b6",
+  "productionBaseline": "routes-houseway-ce0a9ec611.js",
+  "productionBundleSha256": "e7a7cd7df64a9a55d0e4c63e515dc18d6cfecc9edf43997e756e9464c4aed320",
+  "recovery": "Latest Lovable export matches older GitHub source. Restored current production behavior as editable React JSX and named engine modules, using historical source for names and types. Source builds no longer require Lovable or a saved production bundle.",
+  "lovableDeleted": false
+}
