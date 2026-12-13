@@ -2,6 +2,15 @@
 // See MIGRATION.json for original Lovable export and source-history provenance.
 import React from "react";
 import {
+  SPEED_SET_SIZE,
+  SPEED_LIMIT_MS,
+  SPEED_HAND_LIMIT_MS,
+  startSpeedRun,
+  speedHandDeadline,
+  expireSpeedHands,
+  answerSpeedHand,
+} from "./lib/paigow/speed-test.js";
+import {
   isRed,
   RANK_LABEL,
   SUIT_SYMBOL,
@@ -232,8 +241,6 @@ function PlayingCard({
     </div>
   );
 }
-const SPEED_SET_SIZE = 6;
-const SPEED_LIMIT_MS = 35e3;
 const ACC_QUESTIONS = 100;
 const ACC_MAX_WRONG = 5;
 const ACC_WARNING_MS = 1800 * 1e3;
@@ -518,6 +525,8 @@ function Trainer() {
     [accMistakes, setAccMistakes] = React.useState([]),
     accCountedRef = React.useRef(false),
     accResultsRef = React.useRef(null);
+  const speedRunRef = React.useRef(null);
+  const speedTickRef = React.useRef(null);
   (React.useEffect(() => {
     if (mode !== `training` || !accDone) return;
     let t = window.requestAnimationFrame(() =>
@@ -556,8 +565,16 @@ function Trainer() {
     }, [mode, accStart, accDone, accAnswered, accWrong]),
     React.useEffect(() => {
       if (mode !== `game` || setStart === null || setResult) return;
-      let t = window.setInterval(() => setNow(Date.now()), 100);
-      return () => window.clearInterval(t);
+      const tick = () => speedTickRef.current?.();
+      tick();
+      const timer = window.setInterval(tick, 50);
+      document.addEventListener("visibilitychange", tick);
+      window.addEventListener("focus", tick);
+      return () => {
+        window.clearInterval(timer);
+        document.removeEventListener("visibilitychange", tick);
+        window.removeEventListener("focus", tick);
+      };
     }, [mode, setStart, setResult]));
   let elapsedMs = setResult
       ? setResult.ms
@@ -566,6 +583,10 @@ function Trainer() {
         : Math.max(0, now - setStart),
     speedPhase = setResult ? `done` : setStart === null ? `setup` : `running`,
     overLimit = elapsedMs > SPEED_LIMIT_MS,
+    speedRemainingMs = Math.max(0, SPEED_LIMIT_MS - elapsedMs),
+    handRemainingMs = speedPhase === "running" && speedRunRef.current
+      ? Math.max(0, speedHandDeadline(speedRunRef.current) - now)
+      : speedPhase === "done" ? 0 : SPEED_HAND_LIMIT_MS,
     accElapsedMs = accStart === null ? 0 : Math.max(0, now - accStart),
     accWarning =
       mode === `training` && !accDone && accElapsedMs >= ACC_WARNING_MS,
@@ -584,7 +605,7 @@ function Trainer() {
     setSummary = React.useMemo(
       () => ({
         correct: setLog.filter((e) => e.status === `correct`).length,
-        wrong: setLog.filter((e) => e.status === `wrong`).length,
+        wrong: setLog.filter((e) => e.status === `wrong` || e.status === "timeout").length,
         foul: setLog.filter((e) => e.status === `foul`).length,
       }),
       [setLog],
@@ -725,55 +746,64 @@ function Trainer() {
         block: `center`,
       });
   }, [mode, speedPhase, showdown, complete]);
-  function revealShowdown(t) {
-    if (!complete || showdown || !dealerSplit) return;
-    let n = settle(high, low, dealerSplit.high, dealerSplit.low);
-    if (
-      (setShowdown(true),
-      setScore((e) => ({
-        ...e,
-        [t]: e[t] + 1,
-      })),
-      mode === `game` && !setResult && setStart !== null && house)
-    ) {
-      let e = !result || !result.legal || !result.same || t !== n.outcome,
-        r = setErrors + +!!e,
-        i = setDone + 1,
-        a = {
-          player: i,
-          status:
-            !result || !result.legal
-              ? `foul`
-              : result.same
-                ? `correct`
-                : `wrong`,
-          yourHigh: high.map(cardLabel).join(` `),
-          yourLow: low.map(cardLabel).join(` `),
-          yourHighName: evaluate5(high).name,
-          yourLowName: evaluate2(low).name,
-          houseHigh: house.high.map(cardLabel).join(` `),
-          houseLow: house.low.map(cardLabel).join(` `),
-          houseHighName: evaluate5(house.high).name,
-          houseLowName: evaluate2(house.low).name,
-          rule: house.rule,
-          outcome: t,
-          actualOutcome: n.outcome,
-          atMs: Date.now() - setStart,
-        };
-      if (
-        (setSetLog((e) => [...e, a]),
-        setSetErrors(r),
-        setSetDone(i),
-        i >= SPEED_SET_SIZE)
-      ) {
-        let e = setStart === null ? 0 : Date.now() - setStart;
-        setSetResult({
-          ms: e,
-          errors: r,
-          passed: e <= SPEED_LIMIT_MS && r === 0,
-        });
-      } else dealSpeedPlayer(i);
-    }
+  function speedEntry(index, call = null) {
+    const cards = speedHands.current[index];
+    const recommendation = houseWay(cards);
+    const selectedHigh = index === setDone ? high : [];
+    const selectedLow = index === setDone ? low : [];
+    const comparison = selectedHigh.length === 5 && selectedLow.length === 2
+      ? compareToHouseWay(selectedHigh, selectedLow, recommendation)
+      : { legal: false, same: false };
+    const expected = selectedHigh.length === 5 && selectedLow.length === 2
+      ? settle(selectedHigh, selectedLow, dealerHigh, dealerLow)
+      : settle(recommendation.high, recommendation.low, dealerHigh, dealerLow);
+    const correct = call !== null && comparison.legal && comparison.same && call === expected.outcome;
+    return {
+      status: !comparison.legal ? "foul" : correct ? "correct" : "wrong",
+      yourHigh: selectedHigh.map(cardLabel).join(" "),
+      yourLow: selectedLow.map(cardLabel).join(" "),
+      yourHighName: selectedHigh.length === 5 ? evaluate5(selectedHigh).name : "Incomplete",
+      yourLowName: selectedLow.length === 2 ? evaluate2(selectedLow).name : "Incomplete",
+      houseHigh: recommendation.high.map(cardLabel).join(" "),
+      houseLow: recommendation.low.map(cardLabel).join(" "),
+      houseHighName: evaluate5(recommendation.high).name,
+      houseLowName: evaluate2(recommendation.low).name,
+      rule: recommendation.rule,
+      outcome: call,
+      actualOutcome: expected.outcome,
+      correct,
+    };
+  }
+  function applySpeedRun(run, firstHand = false) {
+    const previous = speedRunRef.current;
+    speedRunRef.current = run;
+    setSetDone(run.index);
+    setSetErrors(run.errors);
+    setSetLog(run.entries);
+    setSetResult(run.result);
+    if (run.result) setShowdown(true);
+    else if (firstHand || !previous || previous.index !== run.index) dealSpeedPlayer(run.index);
+  }
+  speedTickRef.current = () => {
+    const run = speedRunRef.current;
+    if (mode !== "game" || !run || run.result) return;
+    const timestamp = Date.now();
+    setNow(timestamp);
+    const next = expireSpeedHands(run, timestamp, index => speedEntry(index));
+    if (next !== run) applySpeedRun(next);
+  };
+  function revealShowdown(call) {
+    const run = speedRunRef.current;
+    // Lock each displayed question immediately, including double-clicks and
+    // clicks arriving as its timer advances to the next hand.
+    if (!complete || showdown || !dealerSplit || mode !== "game" ||
+      !run || run.result || run.index !== setDone) return;
+    const timestamp = Date.now();
+    const entry = speedEntry(run.index, call);
+    const answered = answerSpeedHand(run, timestamp, entry, entry.correct, index => speedEntry(index));
+    if (answered.accepted) setScore(previous => ({ ...previous, [call]: previous[call] + 1 }));
+    setNow(timestamp);
+    applySpeedRun(answered.run);
   }
   function place(t) {
     showdown ||
@@ -839,21 +869,15 @@ function Trainer() {
       clearHand());
   }
   function startSet() {
-    dealerCorrect &&
-      (setSetDone(0),
-      setSetErrors(0),
-      setSetLog([]),
-      setSetResult(null),
-      setSetStart(Date.now()),
-      setNow(Date.now()),
-      setScore({
-        win: 0,
-        lose: 0,
-        push: 0,
-      }),
-      dealSpeedPlayer(0));
+    if (!dealerCorrect) return;
+    const timestamp = Date.now();
+    setSetStart(timestamp);
+    setNow(timestamp);
+    setScore({ win: 0, lose: 0, push: 0 });
+    applySpeedRun(startSpeedRun(timestamp), true);
   }
   function restartSet() {
+    speedRunRef.current = null;
     (setSetStart(null),
       setSetResult(null),
       setSetDone(0),
@@ -867,6 +891,7 @@ function Trainer() {
       prepareSpeedHands());
   }
   function changeMode(n) {
+    if (n !== mode) speedRunRef.current = null;
     n !== mode &&
       (setMode(n),
       setSetStart(null),
@@ -1201,7 +1226,7 @@ function Trainer() {
                       {SPEED_SET_SIZE}
                       {` Players · `}
                       {SPEED_LIMIT_MS / 1e3}
-                      {`s`}
+                      {`s total · max 6s per hand`}
                     </p>
                     <p
                       className={`font-card text-4xl font-semibold leading-none tabular-nums ${overLimit ? `text-ribbon` : setResult && setResult.passed ? `text-gold` : `text-paper`}`}
@@ -1224,6 +1249,16 @@ function Trainer() {
                             : `Elapsed`}
                     </p>
                   </div>
+                  <div className="text-sm text-paper/70" aria-live="off">
+                    <p className="text-xs text-paper/50">Total time remaining</p>
+                    <p className="font-card text-3xl tabular-nums text-paper" aria-label="Total time remaining">
+                      {formatClock(speedRemainingMs)}
+                    </p>
+                    <p className="mt-1 text-xs text-paper/50">Current hand time remaining</p>
+                    <p className={`font-card text-3xl tabular-nums ${handRemainingMs <= 2000 ? "text-ribbon" : "text-gold"}`} aria-label="Current hand time remaining">
+                      {formatClock(handRemainingMs)}
+                    </p>
+                  </div>
                   <div className={`h-10 w-px bg-white/10`} />
                   <div className={`text-sm text-paper/70`}>
                     <p>
@@ -1237,7 +1272,7 @@ function Trainer() {
                       {SPEED_SET_SIZE}
                     </p>
                     <p className={`mt-1 text-xs text-paper/50`}>
-                      {`House Way misses: `}
+                      {`Wrong or timed out: `}
                       <span className={`font-semibold text-paper/80`}>
                         {setErrors}
                       </span>
@@ -1288,12 +1323,8 @@ function Trainer() {
                       {`.`}
                       {` `}
                       {setResult.passed
-                        ? `Inside the 35-second limit with every split and every win/tie/lose call correct.`
-                        : setResult.ms > SPEED_LIMIT_MS && setResult.errors > 0
-                          ? `Over the 35-second limit and at least one split or call was wrong.`
-                          : setResult.ms > SPEED_LIMIT_MS
-                            ? `Over the 35-second limit.`
-                            : `At least one split or win/tie/lose call was wrong.`}
+                        ? `All six splits and calls were correct within each hand's time limit and 35 seconds total.`
+                        : `All six hands must be answered correctly. A wrong split, wrong call, or timeout means the set is not passed.`}
                     </p>
                   </div>
                 )}
@@ -1340,17 +1371,16 @@ function Trainer() {
                             <span
                               className={`text-sm font-semibold ${e.status === `correct` ? `text-gold` : `text-ribbon`}`}
                             >
-                              {STATUS_LABEL[e.status]}
+                              {e.status === "timeout" ? "Time expired" : STATUS_LABEL[e.status]}
                             </span>
-                            {e.outcome !== e.actualOutcome && (
+                            {e.status !== "timeout" && e.outcome !== e.actualOutcome && (
                               <span
                                 className={`text-sm font-semibold text-ribbon`}
                               >{`Wrong call`}</span>
                             )}
                             <span className={`text-xs text-paper/50`}>
-                              {`You called `}
-                              {OUTCOME_LABEL[e.outcome]}
-                              {e.outcome !== e.actualOutcome &&
+                              {e.status === "timeout" ? "No answer — automatically skipped" : `You called ${OUTCOME_LABEL[e.outcome]}`}
+                              {e.status !== "timeout" && e.outcome !== e.actualOutcome &&
                                 ` · actually ${OUTCOME_LABEL[e.actualOutcome]}`}
                             </span>
                             <span

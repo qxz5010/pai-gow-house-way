@@ -41,6 +41,11 @@ assets avoid stale code after deployment.
 Accuracy retains 100 questions, at most five wrong answers, a 40-minute limit,
 a 10-minute warning and mistake review. Speed retains the banker and six players
 dealt from one deck, mixed outcomes, dealer correction and casino-style spreads.
+Each Speed hand has at most six seconds, capped by the 35-second set deadline.
+Timeouts automatically skip the hand and count as errors. All six splits and
+win/tie/lose calls must be correct to pass. If the first five hands consume six
+seconds each, the sixth hand has only five seconds. Delayed background-tab timers
+do not extend these deadlines.
 The November 12 suit-swap correction and updated Golden Rule are included.
 
 ## Source recovery record
