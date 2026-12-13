@@ -12,13 +12,20 @@ function seeded(seed, work) {
   try { return work(); } finally { Math.random = random; }
 }
 
-test('every archived production practice scenario keeps its split and evaluations', () => {
+test('archived production scenarios retain valid splits and repair invalid legacy recommendations', () => {
   const deck = current.createDeck();
   for (const scenario of production.PRACTICE_SCENARIOS) {
     const hand = scenario.cards.split(' ').map(id => deck.find(card => card.id === id));
     assert.ok(hand.every(Boolean), scenario.caseName);
     const expected = production.houseWay(hand);
     const actual = current.houseWay(hand);
+    const splitIds = split => [...split.high,...split.low].map(card => card.id).sort();
+    assert.equal(new Set(splitIds(actual)).size, 7, scenario.caseName);
+    assert.deepEqual(splitIds(actual), hand.map(card => card.id).sort(), scenario.caseName);
+    if (new Set(splitIds(expected)).size !== 7 || JSON.stringify(splitIds(expected)) !== JSON.stringify(hand.map(card => card.id).sort())) {
+      assert.equal(current.compareToHouseWay(actual.high, actual.low, actual).same, true);
+      continue;
+    }
     assert.deepEqual(actual, expected, scenario.caseName);
     assert.deepEqual(current.evaluate5(actual.high), production.evaluate5(expected.high));
     assert.deepEqual(current.evaluate2(actual.low), production.evaluate2(expected.low));

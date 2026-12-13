@@ -895,8 +895,14 @@ function without(cards, remove) {
   return cards.filter((e) => !n.has(e.id));
 }
 const byRankDesc = (e, t) => effRank(t) - effRank(e);
+function usesOriginalCardsOnce(high, low, cards) {
+  const split = [...high, ...low];
+  const ids = list => list.map(card => card.id).sort().join(",");
+  return high.length === 5 && low.length === 2 && cards.length === 7 &&
+    new Set(split.map(card => card.id)).size === 7 && ids(split) === ids(cards);
+}
 function finish(high, low, rule, detail, all) {
-  if (high.length === 5 && low.length === 2 && isLegalSplit(high, low))
+  if (usesOriginalCardsOnce(high, low, all) && isLegalSplit(high, low))
     return {
       high: [...high].sort(byRankDesc),
       low: [...low].sort(byRankDesc),
@@ -1333,7 +1339,7 @@ function houseWayPlain(cards) {
       a = without(n, i);
     return r === 14
       ? finish(
-          [...i.slice(0, 2), ...a.slice(0, 3)],
+          [...i.slice(0, 2), ...a.slice(1, 4)],
           [i[2], a[0]],
           `Trip Aces: split them`,
           `Keep a pair of aces in the high hand; the third ace plus the highest kicker go low — the only trips that get split.`,
