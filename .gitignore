@@ -20,6 +20,7 @@ dist-ssr
 .wrangler/
 .dev.vars
 .release/
+.netlify/
 live-*.js
 live-*.html
 
