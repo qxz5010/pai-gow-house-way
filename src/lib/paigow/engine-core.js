@@ -112,7 +112,8 @@ function dealSpeedHands() {
       let t = houseWay(e);
       return settle(t.high, t.low, n.high, n.low).outcome;
     });
-    if (new Set(o).size === 3) return [t, ...shuffleCards(i)];
+    if (new Set(o).size === 3)
+      return [t, ...shuffleCards(i).map((hand) => shuffleCards(hand))];
   }
   throw Error(`Could not deal six distinct Speed hands with mixed outcomes`);
 }

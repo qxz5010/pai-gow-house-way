@@ -46,11 +46,20 @@ test('accuracy test retains the full 100-question production plan', () => {
   }
 });
 
-test('speed test retains one deck, six players, mixed results and original deal behavior', () => {
+test('speed test shuffles each player hand while retaining the dealer, cards and mixed results', () => {
   const expected = seeded(5010, () => production.dealSpeedHands());
   const actual = seeded(5010, () => current.dealSpeedHands());
-  assert.deepEqual(actual, expected);
   assert.equal(actual.length, 7);
+  assert.deepEqual(actual[0], expected[0], 'dealer order is unchanged');
+  const ids = hand => hand.map(card => card.id).sort();
+  for (let index = 1; index < actual.length; index++) {
+    assert.deepEqual(ids(actual[index]), ids(expected[index]), `player ${index} keeps the same cards`);
+    assert.notDeepEqual(actual[index], expected[index], `player ${index} is no longer sorted`);
+    const actualSplit = current.houseWay(actual[index]);
+    const expectedSplit = current.houseWay(expected[index]);
+    assert.deepEqual(current.evaluate5(actualSplit.high), current.evaluate5(expectedSplit.high), `player ${index} keeps the same high value`);
+    assert.deepEqual(current.evaluate2(actualSplit.low), current.evaluate2(expectedSplit.low), `player ${index} keeps the same low value`);
+  }
   assert.equal(new Set(actual.flat().map(card => card.id)).size, 49);
   assert.ok(actual.flat().filter(card => card.suit === 'j').length <= 1);
   const [dealer, ...players] = actual.map(hand => current.houseWay(hand));
